@@ -15,4 +15,11 @@ assert not any(x in sync for x in ['markDialogAsRead(', 'sendMessage(', 'joinCha
 assert 'protectedMedia' in sync and 'isEncryptedDialog' in sync
 for entry in ['TelePremiumCenterActivity.java','TelePremiumClassicDrawer.java']:
  assert 'new TelePremiumAnalyzerActivity()' in (b/'org/telegram/ui'/entry).read_text()
-print('AI Center source/privacy wiring passed')
+routes=(core/"CenterRoutes.java").read_text()
+navigation=(b/"org/telegram/ui/PolygonAnalyzerNavigation.java").read_text()
+assert 'BRAND = "Polygon AI Analyzer"' in routes
+assert 'CenterRoutes.primary()' in navigation and 'setSelected(on)' in navigation
+assert 'CenterRoutes.tools()' in ui and 'TelePremiumShell.isPolygon() ? PolygonDesign.PROVIDER' in ui
+assert 'navigationHost.setVisibility(unlocked ? View.VISIBLE : View.GONE)' in ui
+assert 'summaryReport = null;' in ui and 'analystReport = null;' in ui
+print('Polygon AI Analyzer route, brand and privacy wiring passed')

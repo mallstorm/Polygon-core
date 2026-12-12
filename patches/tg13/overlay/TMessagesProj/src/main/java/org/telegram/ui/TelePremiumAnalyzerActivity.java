@@ -10,18 +10,20 @@ import java.util.*;
 import java.util.List;
 import org.json.*;
 import org.telegram.messenger.*;
+import org.telegram.messenger.telepremium.TelePremiumShell;
 import org.telegram.messenger.telepremium.ai.*;
 import org.telegram.messenger.telepremium.aicenter.*;
 import org.telegram.messenger.telepremium.cloud.vault.*;
 import org.telegram.ui.ActionBar.*;
 
-/** One center, shared account-qualified index and theme bridge for both Telegram shells. */
+/** Polygon AI Analyzer: account-qualified analysis and host for the Analyzer destinations. */
 public final class TelePremiumAnalyzerActivity extends BaseFragment {
   private final CenterIndex index = new CenterIndex();
   private final CenterData.SourceFilter filter = new CenterData.SourceFilter();
   private CenterData.Message pendingImport;
   private boolean pendingTranscription;
   private boolean reportRunning;
+  private CenterReportRequest activeReportRequest;
   private int reportPage;
   private final Set<String> expandedEvidence = new HashSet<>();
   private static final Set<TelePremiumAnalyzerActivity> LIVE =
@@ -35,6 +37,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     if (!TPAiStore.getPrivate("center_lock").isEmpty() || lockPresent()) {
       savedScroll = scroll == null ? savedScroll : scroll.getScrollY();
       unlocked = false;
+      invalidateAnalysisViews();
+      updateNavigation();
       if (body != null) clearBody();
       for (AlertDialog dialog : new ArrayList<>(centerDialogs)) dialog.dismiss();
     }
@@ -81,8 +85,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
           if (!foreground) return;
           if (observedPrivacyEpoch != CenterIndex.generation()) {
             observedPrivacyEpoch = CenterIndex.generation();
-            report = null;
-            drilldown = null;
+            invalidateAnalysisViews();
             if (mediaDialog != null) {
               mediaDialog.dismiss();
               mediaDialog = null;
@@ -100,6 +103,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   private int backTo = -1;
   private static final int[] NAV = {1, 6, 2, 4, 5, 7};
   private ProgressBar loadingBar;
+  private View navigationHost;
+  private PolygonAnalyzerNavigation polygonNavigation;
   private HorizontalScrollView navigationScroll;
   private final ArrayList<LinearLayout> navItems = new ArrayList<>();
   private static final int[] NAV_ICONS = {
@@ -131,21 +136,9 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
             }
           },
           System::currentTimeMillis);
-  private static final String[] SCREENS = {
-    "sources",
-    "summaries",
-    "activity",
-    "authors",
-    "media",
-    "transcriber",
-    "analyst",
-    "reports",
-    "settings"
-  };
-
   public static TelePremiumAnalyzerActivity openScreen(int screen) {
     TelePremiumAnalyzerActivity a = new TelePremiumAnalyzerActivity();
-    a.screen = Math.max(0, Math.min(9, screen));
+    a.screen = CenterRoutes.normalize(screen);
     return a;
   }
 
@@ -252,8 +245,14 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void updateNavigation() {
+    if (navigationHost != null) navigationHost.setVisibility(unlocked ? View.VISIBLE : View.GONE);
+    if (actionBar != null && TelePremiumShell.isPolygon()) {
+      actionBar.setTitle(CenterRoutes.BRAND);
+      actionBar.setSubtitle(unlocked ? navTitle(screen) : t("locked"));
+    }
+    if (polygonNavigation != null) { polygonNavigation.select(screen); return; }
     if (navItems.isEmpty()) return;
-    int current = screen == 3 ? 2 : screen;
+    int current = CenterRoutes.selectedTab(screen);
     int activeIndex = -1;
     for (int i = 0; i < NAV.length; i++) if (NAV[i] == current) activeIndex = i;
     for (int i = 0; i < navItems.size(); i++) {
@@ -486,8 +485,23 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   @Override
+  public Theme.ResourcesProvider getResourceProvider() {
+    return TelePremiumShell.isPolygon() ? PolygonDesign.PROVIDER : super.getResourceProvider();
+  }
+
+  private void openAnalyzerTools() {
+    if (!unlocked) return;
+    int[] routes = CenterRoutes.tools();
+    String[] labels = new String[routes.length];
+    for (int i = 0; i < routes.length; i++) labels[i] = navTitle(routes[i]);
+    dialogBuilder().setTitle(tr("Analyzer tools", "Инструменты анализа"))
+        .setItems(labels, (d, which) -> openTab(routes[which])).show();
+  }
+
+  @Override
   public View createView(Context context) {
     LIVE.add(this);
+    final boolean polygon = TelePremiumShell.isPolygon();
     actionBar.setBackButtonImage(R.drawable.ic_ab_back);
     actionBar.setTitle(t("title"));
     actionBar.setActionBarMenuOnItemClick(
@@ -498,11 +512,11 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
               if (unlocked && screen == 9) show(0);
               else if (unlocked && screen == 0) show(backTo >= 0 ? backTo : 8);
               else finishFragment();
-            } else if (id == 1 && unlocked) show(8);
+            } else if (id == 1 && unlocked) { if (polygon) openTab(CenterRoutes.SETTINGS); else show(8); }
           }
         });
     actionBar.createMenu().addItem(1, R.drawable.tp_aic_settings);
-    ui = new TelePremiumCenterUi(context, this::getThemedColor);
+    ui = new TelePremiumCenterUi(context, this::getThemedColor, polygon);
     root = new LinearLayout(context);
     root.setOrientation(LinearLayout.VERTICAL);
     root.setBackgroundColor(ui.page());
@@ -545,14 +559,28 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     root.addView(dock, new LinearLayout.LayoutParams(-1, -2));
     View navLine = new View(context);
     navLine.setBackgroundColor(ui.line());
-    root.addView(navLine, new LinearLayout.LayoutParams(-1, Math.max(1, dp(0.5f))));
+    LinearLayout navHost = new LinearLayout(context);
+    navHost.setOrientation(LinearLayout.VERTICAL);
+    navHost.addView(navLine, new LinearLayout.LayoutParams(-1, Math.max(1, dp(0.5f))));
+    root.addView(navHost, new LinearLayout.LayoutParams(-1, -2));
+    navigationHost = navHost;
+    navigationHost.setVisibility(View.GONE);
+    polygonNavigation = null;
+    navItems.clear();
+    if (polygon) {
+      polygonNavigation = new PolygonAnalyzerNavigation(context, ui, this::navTitle,
+          route -> NAV_ICONS[route], this::openTab, tr("Tools", "Ещё"), this::openAnalyzerTools);
+      navHost.addView(polygonNavigation, new LinearLayout.LayoutParams(-1, dp(58)));
+      fragmentView = root;
+      return root;
+    }
     navigationScroll = new HorizontalScrollView(context);
     navigationScroll.setHorizontalScrollBarEnabled(false);
     navigationScroll.setBackgroundColor(ui.card());
     navigation = new LinearLayout(context);
     navigation.setPadding(dp(6), dp(6), dp(6), dp(6));
     navigationScroll.addView(navigation);
-    root.addView(navigationScroll, new LinearLayout.LayoutParams(-1, dp(66)));
+    navHost.addView(navigationScroll, new LinearLayout.LayoutParams(-1, dp(66)));
     navItems.clear();
     for (int i = 0; i < NAV.length; i++) {
       final int tab = NAV[i];
@@ -598,6 +626,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     if (ApplicationLoader.mainInterfacePaused
         && (!TPAiStore.getPrivate("center_lock").isEmpty() || lockPresent())) {
       unlocked = false;
+      invalidateAnalysisViews();
+      updateNavigation();
       if (body != null) clearBody();
     }
     if (getParentActivity() != null)
@@ -610,6 +640,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     uiHandler.removeCallbacksAndMessages(null);
     if (sync != null) sync.cancel();
     aiCancelled.set(true);
+    cancelReportRequest();
     unlocked = false;
     super.onFragmentDestroy();
   }
@@ -622,6 +653,28 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     }
   }
 
+  private void cancelReportRequest() {
+    if (activeReportRequest != null) activeReportRequest.cancelled.set(true);
+    activeReportRequest = null;
+    reportRunning = false;
+    if (status != null) status.setText("");
+  }
+
+  private boolean canPresent(CenterReportRequest request) {
+    return request.permits(uiVersion, CenterIndex.generation(), unlocked && foreground);
+  }
+
+  private void invalidateAnalysisViews() {
+    cancelReportRequest();
+    report = null;
+    summaryReport = null;
+    analystReport = null;
+    authorSnapshot = null;
+    drilldown = null;
+    expandedEvidence.clear();
+    draft = "";
+  }
+
   private void clearBody() {
     body.removeAllViews();
     if (dock != null) {
@@ -631,6 +684,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void unlock() {
+    updateNavigation();
     String record = TPAiStore.getPrivate("center_lock");
     if (record.isEmpty() && lockPresent()) {
       clearBody();
@@ -792,8 +846,9 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
         + String.join(" · ", titles);
   }
 
-  private void show(int tab) {
+  private void show(int requestedTab) {
     if (!unlocked) return;
+    final int tab = CenterRoutes.normalize(requestedTab);
     int oldScreen = screen;
     if (tab == 0 && oldScreen != 0 && oldScreen != 9) backTo = oldScreen;
     screen = tab;
@@ -802,11 +857,11 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     clearBody();
     dock.removeAllViews();
     dock.setVisibility(View.GONE);
-    actionBar.setTitle(navTitle(tab == 3 ? 2 : tab));
+    if (!TelePremiumShell.isPolygon()) actionBar.setTitle(navTitle(CenterRoutes.selectedTab(tab)));
     updateNavigation();
     scroll.scrollTo(0, 0);
     String caption = describe(tab);
-    boolean flow = tab == 1 || tab == 2 || tab == 3 || tab == 4 || tab == 5 || tab == 6;
+    boolean flow = CenterRoutes.showsScope(tab);
     if (tab == 2 || tab == 3) {
       LinearLayout seg =
           ui.segmented(
@@ -1768,8 +1823,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
             reportRunning ? R.drawable.tp_aic_close : R.drawable.tp_aic_summaries,
             v -> {
               if (reportRunning) {
-                aiCancelled.set(true);
-                reportRunning = false;
+                cancelReportRequest();
                 show(1);
                 return;
               }
@@ -1802,6 +1856,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   private CenterReports.Report summaryReport, analystReport;
 
   private void openTab(int tab) {
+    if (!unlocked) return;
     if (screen == 1 && tab != 1) summaryReport = report;
     else if (screen == 6 && tab != 6) analystReport = report;
     if (tab == 1 && screen != 1) report = summaryReport;
@@ -1917,8 +1972,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     send.setOnClickListener(
         v -> {
           if (reportRunning) {
-            aiCancelled.set(true);
-            reportRunning = false;
+            cancelReportRequest();
             show(6);
             return;
           }
@@ -2114,10 +2168,12 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void runReport(String question, boolean prepared) {
+    if (!foreground || !unlocked) return;
     if (reportRunning) {
       toast(t("queue"));
       return;
     }
+    final CenterReportRequest context = new CenterReportRequest(uiVersion, CenterIndex.generation());
     CenterData.Scope requested;
     try {
       requested = CenterData.Scope.parse(index.scope.json());
@@ -2146,9 +2202,11 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
           new CenterSync(
               loading,
               failure -> {
+                if (!canPresent(context)) return;
                 error(failure);
                 index.load(
                     loaded -> {
+                      if (!canPresent(context)) return;
                       error(loaded);
                       runReport(question, true);
                     });
@@ -2158,6 +2216,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     }
     Runnable action =
         () -> {
+          if (!canPresent(context)) return;
           if (CenterIndex.settings().optBoolean("localOnly", false)) {
             toast(t("local"));
             return;
@@ -2228,10 +2287,12 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
               .setPositiveButton(
                   t("continue"),
                   (d, w) -> {
+                    if (!canPresent(context) || reportRunning) return;
+                    activeReportRequest = context;
                     reportRunning = true;
-                    aiCancelled.set(false);
                     status.setText(t("loading"));
                     final boolean ephemeral = authorReport || reportKind == 1;
+                    final boolean detail = detailed;
                     TPAiClient.async(
                         () ->
                             CenterTaskService.trackReport(
@@ -2239,20 +2300,25 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
                                 sources,
                                 scope,
                                 prompt,
-                                detailed,
+                                detail,
                                 ephemeral,
-                                aiCancelled,
+                                context.cancelled,
                                 (n, total) ->
                                     AndroidUtilities.runOnUIThread(
                                         () -> {
-                                          if (unlocked && foreground)
+                                          if (activeReportRequest == context && canPresent(context))
                                             status.setText(
                                                 t("progress") + ": " + n + " / " + total);
                                         })),
                         (result, e) -> {
+                          if (activeReportRequest != context) return;
+                          activeReportRequest = null;
                           reportRunning = false;
-                          if (!unlocked || !foreground || aiCancelled.get()) return;
-                          status.setText("");
+                          if (unlocked && foreground) status.setText("");
+                          if (!canPresent(context)) {
+                            if (unlocked && foreground && (screen == 1 || screen == 6)) show(screen);
+                            return;
+                          }
                           if (e != null) {
                             error(e);
                             return;
@@ -5588,8 +5654,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     aiCancelled.set(true);
     CenterTaskService.stopWork();
     CenterDigests.cancelWork();
-    report = null;
-    drilldown = null;
+    invalidateAnalysisViews();
     CenterThumbnails.clear();
     CenterIndex.setting("schedules", new JSONObject());
     CenterIndex.setting("templates", new JSONObject());

@@ -94,7 +94,7 @@ public class TelePremiumCenterActivity extends BaseFragment {
 
         // Preserve every existing Center card position. New feature lives at the end.
         ui.section("AI-инструменты");
-        ui.row(poly() ? (TPStrings.isRussian() ? "Анализ чатов" : "Chat Analyzer") : "Telegram AI Analyzer", "Сводки групп, публикации и аналитический AI-чат",
+        ui.row(org.telegram.messenger.telepremium.aicenter.CenterRoutes.BRAND, "Сводки групп, публикации и аналитический AI-чат",
                 R.drawable.tp_ic_ai, TelePremiumSettingsUi.PURPLE, null,
                 v -> presentFragment(new TelePremiumAnalyzerActivity()));
     }

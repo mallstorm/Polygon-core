@@ -11,6 +11,8 @@ BASE = (Path(sys.argv[1]) if len(sys.argv)>1 else ROOT / "upstream/Telegram") / 
 SOURCES = [
     "TelePremiumDesign.java",
     "aicenter/CenterData.java",
+    "aicenter/CenterRoutes.java",
+    "aicenter/CenterReportRequest.java",
     "aicenter/CenterDocuments.java",
     "aicenter/CenterInputFiles.java",
     "aicenter/CenterExport.java",

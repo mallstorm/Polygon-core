@@ -150,7 +150,7 @@ public final class TelePremiumClassicSettingsActivity extends BaseFragment imple
                 () -> presentFragment(new TelePremiumCenterActivity())));
         rows.add(new Row(VIEW_ROW, TPStrings.get("TP_SettingsAppearance", R.string.TP_SettingsAppearance), R.drawable.tp_ic_palette, null,
                 () -> presentFragment(new TelePremiumAppearanceActivity())));
-        rows.add(new Row(VIEW_ROW, "Telegram AI Analyzer", R.drawable.tp_ic_ai, null,
+        rows.add(new Row(VIEW_ROW, org.telegram.messenger.telepremium.aicenter.CenterRoutes.BRAND, R.drawable.tp_ic_ai, null,
                 () -> presentFragment(new TelePremiumAnalyzerActivity())));
         rows.add(new Row(VIEW_ROW, TPStrings.get("TP_ShellRow", R.string.TP_ShellRow), R.drawable.tp_ic_device, TelePremiumShell.shortName(),
                 () -> presentFragment(new TelePremiumInterfaceModeActivity())));
