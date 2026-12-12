@@ -7,7 +7,7 @@ public final class CenterText {
   public static String get(String key) {
     switch (key) {
       case "title":
-        return TPStrings.get("TP_AIC_title", R.string.TP_AIC_title);
+        return CenterRoutes.BRAND;
       case "sources":
         return TPStrings.get("TP_AIC_sources", R.string.TP_AIC_sources);
       case "summaries":

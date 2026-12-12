@@ -34,10 +34,12 @@ public final class TelePremiumCenterUi {
 
   private final Context context;
   private final Colors colors;
+  private final boolean polygon;
 
-  public TelePremiumCenterUi(Context context, Colors colors) {
+  public TelePremiumCenterUi(Context context, Colors colors, boolean polygon) {
     this.context = context;
     this.colors = colors;
+    this.polygon = polygon;
   }
 
   public Context context() {
@@ -49,42 +51,52 @@ public final class TelePremiumCenterUi {
   }
 
   public int page() {
+    if (polygon) return PolygonDesign.BASE;
     return colors.get(Theme.key_windowBackgroundGray);
   }
 
   public int card() {
+    if (polygon) return PolygonDesign.SURFACE;
     return colors.get(Theme.key_windowBackgroundWhite);
   }
 
   public int text() {
+    if (polygon) return PolygonDesign.PRIMARY;
     return colors.get(Theme.key_windowBackgroundWhiteBlackText);
   }
 
   public int sub() {
+    if (polygon) return PolygonDesign.SECONDARY;
     return colors.get(Theme.key_windowBackgroundWhiteGrayText);
   }
 
   public int accent() {
+    if (polygon) return PolygonDesign.ACCENT;
     return colors.get(Theme.key_featuredStickers_addButton);
   }
 
   public int onAccent() {
+    if (polygon) return PolygonDesign.BASE;
     return colors.get(Theme.key_featuredStickers_buttonText);
   }
 
   public int line() {
+    if (polygon) return PolygonDesign.LINE;
     return colors.get(Theme.key_divider);
   }
 
   public int good() {
+    if (polygon) return 0xff89d8a8;
     return 0xff2fa36b;
   }
 
   public int warn() {
+    if (polygon) return 0xfff0bd69;
     return 0xffe0a030;
   }
 
   public int bad() {
+    if (polygon) return 0xffff9aa4;
     return 0xffd35e62;
   }
 
@@ -156,14 +168,14 @@ public final class TelePremiumCenterUi {
   public LinearLayout card(float padH, float padV) {
     LinearLayout l = new LinearLayout(context);
     l.setOrientation(LinearLayout.VERTICAL);
-    l.setBackground(shape(card(), 16, line(), 1));
+    l.setBackground(polygon ? PolygonDesign.panel(card(), 11, line()) : shape(card(), 16, line(), 1));
     l.setPadding(dp(padH), dp(padV), dp(padH), dp(padV));
     return l;
   }
 
   public LinearLayout clickableCard(float padH, float padV, View.OnClickListener l) {
     LinearLayout c = card(padH, padV);
-    c.setBackground(ripple(shape(card(), 16, line(), 1), 16));
+    c.setBackground(polygon ? PolygonDesign.row(card(), 11) : ripple(shape(card(), 16, line(), 1), 16));
     c.setOnClickListener(l);
     return c;
   }

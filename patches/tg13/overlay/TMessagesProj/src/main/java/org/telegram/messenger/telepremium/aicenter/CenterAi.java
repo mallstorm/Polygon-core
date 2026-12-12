@@ -50,9 +50,24 @@ public final class CenterAi {
     return Math.max(1, (s.length() + 2) / 3);
   }
 
+  private static final ThreadLocal<Boolean> ONE_TIME_REPORT_CONSENT = new ThreadLocal<>();
+
+  /** Used only after a prompt-specific preview and affirmative action. No change to saved consent. */
+  public static CenterReports.Report runWithOneTimeConsent(
+      List<CenterData.Message> messages, List<CenterData.Source> sources, CenterData.Scope scope,
+      String question, boolean detailed, AtomicBoolean cancelled, Progress progress) throws Exception {
+    ONE_TIME_REPORT_CONSENT.set(Boolean.TRUE);
+    try {
+      return run(messages, sources, scope, question, detailed, cancelled, progress, false);
+    } finally {
+      ONE_TIME_REPORT_CONSENT.remove();
+    }
+  }
+
   public static void requireAllowed() {
     if (CenterIndex.settings().optBoolean("localOnly", false)
-        || !CenterIndex.settings().optBoolean("consent", false))
+        || (!Boolean.TRUE.equals(ONE_TIME_REPORT_CONSENT.get())
+            && !CenterIndex.settings().optBoolean("consent", false)))
       throw new SecurityException(CenterText.get("consent"));
   }
 

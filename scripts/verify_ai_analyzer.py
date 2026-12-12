@@ -15,4 +15,20 @@ assert not any(x in sync for x in ['markDialogAsRead(', 'sendMessage(', 'joinCha
 assert 'protectedMedia' in sync and 'isEncryptedDialog' in sync
 for entry in ['TelePremiumCenterActivity.java','TelePremiumClassicDrawer.java']:
  assert 'new TelePremiumAnalyzerActivity()' in (b/'org/telegram/ui'/entry).read_text()
-print('AI Center source/privacy wiring passed')
+routes=(core/"CenterRoutes.java").read_text()
+navigation=(b/"org/telegram/ui/PolygonAnalyzerNavigation.java").read_text()
+assert 'BRAND = "Polygon AI Analyzer"' in routes
+assert 'CenterRoutes.primary()' in navigation and 'setSelected(on)' in navigation
+assert 'CenterRoutes.tools()' in ui and 'TelePremiumShell.isPolygon() ? PolygonDesign.PROVIDER' in ui
+assert 'navigationHost.setVisibility(unlocked ? View.VISIBLE : View.GONE)' in ui
+assert 'summaryReport = null;' in ui and 'analystReport = null;' in ui
+chat=ui[ui.index("private static final class AgentTurn"):ui.index("private void startReport(")]
+assert 'CenterAgentIntent.parse(question' in chat
+assert 'scope.sources.add(source.key())' in chat and 'scope.authors.add(author)' in chat
+assert 'scope.to = Math.floorDiv(toMillis - 1, 1000L)' in chat
+assert 'CenterStore.get().put(source.account, source.owner, "agent_pin"' in chat
+assert 'CenterIndex.setting("consent"' not in chat
+assert 'CenterAi.runWithOneTimeConsent(rows, Collections.singletonList(source)' in chat
+assert 'source.covers(scope.from, scope.to)' in chat and 'c.verified()' in chat
+assert 'CenterTaskService.enqueue(Collections.singletonList(video)' in chat
+print('Polygon AI Analyzer routes, scoped chat, evidence and consent wiring passed')

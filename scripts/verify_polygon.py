@@ -71,6 +71,14 @@ for suffix in ('Activity','DiagnosticsActivity','FolderPickerActivity','Security
 cloud = code('TelePremiumCloudActivity.java')
 assert 'PolygonDesign.panel(PolygonDesign.SURFACE, 12, PolygonDesign.LINE)' in cloud
 assert 'renderFileResults' in cloud and 'pickBatchDestination' in cloud
+assert 'addSectionTitle(title, action, !selectingFiles && selectable)' in cloud
+assert 'body.addView(select,new LinearLayout.LayoutParams(-1,-2))' not in cloud
+assert 'addHeadingAction(row, cloudText("Выбрать", "Select")' in cloud
+assert 'showCloudSources()' in cloud and 'switchToCloudAccount(accounts.get(position - 1))' in cloud
+assert 'if (polygon || !"root".equals(folderId)) accounts.setVisibility(View.GONE)' in cloud
+assert 'canExposeCategory(context, activeCategory)' in cloud and 'contentsHidden(folderId)' in cloud
+assert 'catalogChecking && !anyCatalogReady()' in cloud and 'catalogSyncFailed && !anyCatalogReady()' in cloud
+
 assert 'PolygonDesign.row(PolygonDesign.SURFACE, 11)' in code('TelePremiumCloudFolderPickerActivity.java')
 
 assert 'new RecyclerListView(context, resourceProvider == PolygonDesign.PROVIDER' in code('ContactsActivity.java')

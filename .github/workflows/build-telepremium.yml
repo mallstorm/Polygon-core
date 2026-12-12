@@ -2,7 +2,7 @@ name: Build TelePremium APK
 
 on:
   push:
-    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, feature/polygon-core-design, feature/polygon-cloud-modern, main ]
+    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, feature/polygon-core-design, feature/polygon-cloud-modern, feature/polygon-workspace, main ]
     tags: [ 'v*' ]
     paths-ignore:
       - "**.md"
@@ -189,6 +189,8 @@ jobs:
           fi
           if [ "$GITHUB_REF_NAME" = "feature/polygon-cloud-modern" ]; then
             echo "APK_NAME=Polygon_Core_727189_arm64-v8a.apk" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF_NAME" = "feature/polygon-workspace" ]; then
+            echo "APK_NAME=Polygon_Core_727199_arm64-v8a.apk" >> "$GITHUB_ENV"
           fi
           # Upstream asks for -Xmx8g; the hosted runner has 7 GB RAM. Keep the Gradle daemon smaller
           # (R8 runs inside it) and let swap absorb peaks.
@@ -244,6 +246,9 @@ jobs:
           if [ "$GITHUB_REF_NAME" = "feature/polygon-cloud-modern" ]; then
             grep -q "^package: name='com.telepremium.messenger' versionCode='727189'" diagnostics/apk-badging-full.txt
             grep -q "^application-label:'Polygon Core'$" diagnostics/apk-badging-full.txt
+          elif [ "$GITHUB_REF_NAME" = "feature/polygon-workspace" ]; then
+            grep -q "^package: name='com.telepremium.messenger' versionCode='727199'" diagnostics/apk-badging-full.txt
+            grep -q "^application-label:'Polygon Core'$" diagnostics/apk-badging-full.txt
           fi
           apksigner verify --print-certs "artifacts/$APK_NAME" | tee diagnostics/apk-signature.txt
           # Prevent accidental key rotation: an APK with a different signer cannot update
@@ -291,13 +296,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: ${{ github.ref_name == 'feature/polygon-cloud-modern' && 'Polygon-Core-727189-arm64-v8a-APK' || 'TelePremium-arm64-v8a-APK' }}
+          name: ${{ github.ref_name == 'feature/polygon-workspace' && 'Polygon-Core-727199-arm64-v8a-APK' || github.ref_name == 'feature/polygon-cloud-modern' && 'Polygon-Core-727189-arm64-v8a-APK' || 'TelePremium-arm64-v8a-APK' }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish build-output branch
-        if: always() && github.event_name != 'pull_request' && github.ref_name != 'feature/polygon-core-design' && github.ref_name != 'feature/polygon-cloud-modern'
+        if: always() && github.event_name != 'pull_request' && github.ref_name != 'feature/polygon-core-design' && github.ref_name != 'feature/polygon-cloud-modern' && github.ref_name != 'feature/polygon-workspace'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOB_STATUS: ${{ job.status }}
