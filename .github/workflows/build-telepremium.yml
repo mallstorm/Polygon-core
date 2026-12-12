@@ -2,7 +2,7 @@ name: Build TelePremium APK
 
 on:
   push:
-    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, feature/polygon-core-design, main ]
+    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, feature/polygon-core-design, feature/polygon-cloud-modern, main ]
     tags: [ 'v*' ]
     paths-ignore:
       - "**.md"
@@ -187,6 +187,9 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "APK_NAME=TelePremium_${GITHUB_REF_NAME}_arm64-v8a.apk" >> "$GITHUB_ENV"
           fi
+          if [ "$GITHUB_REF_NAME" = "feature/polygon-cloud-modern" ]; then
+            echo "APK_NAME=Polygon_Core_727189_arm64-v8a.apk" >> "$GITHUB_ENV"
+          fi
           # Upstream asks for -Xmx8g; the hosted runner has 7 GB RAM. Keep the Gradle daemon smaller
           # (R8 runs inside it) and let swap absorb peaks.
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8/' gradle.properties
@@ -236,7 +239,12 @@ jobs:
           ABIS="$(unzip -Z1 "artifacts/$APK_NAME" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u)"
           echo "ABIs in APK: $ABIS"
           if [ "$ABIS" != "arm64-v8a" ]; then echo "::error::APK must contain only arm64-v8a native libraries, got: $ABIS"; exit 1; fi
-          aapt2 dump badging "artifacts/$APK_NAME" | head -n 3 | tee diagnostics/apk-badging.txt
+          aapt2 dump badging "artifacts/$APK_NAME" > diagnostics/apk-badging-full.txt
+          head -n 3 diagnostics/apk-badging-full.txt | tee diagnostics/apk-badging.txt
+          if [ "$GITHUB_REF_NAME" = "feature/polygon-cloud-modern" ]; then
+            grep -q "^package: name='com.telepremium.messenger' versionCode='727189'" diagnostics/apk-badging-full.txt
+            grep -q "^application-label:'Polygon Core'$" diagnostics/apk-badging-full.txt
+          fi
           apksigner verify --print-certs "artifacts/$APK_NAME" | tee diagnostics/apk-signature.txt
           # Prevent accidental key rotation: an APK with a different signer cannot update
           # the installed com.telepremium.messenger without losing app data.
@@ -283,13 +291,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: TelePremium-arm64-v8a-APK
+          name: ${{ github.ref_name == 'feature/polygon-cloud-modern' && 'Polygon-Core-727189-arm64-v8a-APK' || 'TelePremium-arm64-v8a-APK' }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish build-output branch
-        if: always() && github.event_name != 'pull_request' && github.ref_name != 'feature/polygon-core-design'
+        if: always() && github.event_name != 'pull_request' && github.ref_name != 'feature/polygon-core-design' && github.ref_name != 'feature/polygon-cloud-modern'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOB_STATUS: ${{ job.status }}

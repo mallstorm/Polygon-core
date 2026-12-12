@@ -34,6 +34,7 @@ import org.telegram.messenger.telepremium.theme.TelePremiumThemePreset;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.concurrent.Executor;
 
@@ -44,6 +45,11 @@ public class TelePremiumCloudSecurityActivity extends BaseFragment {
     private TelePremiumSettingsUi ui;
     private CancellationSignal biometricCancellation;
     private boolean resetReviewInFlight;
+
+    @Override public Theme.ResourcesProvider getResourceProvider() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()
+                ? PolygonDesign.PROVIDER : super.getResourceProvider();
+    }
 
     @Override
     public View createView(Context context) {

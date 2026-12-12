@@ -2,7 +2,7 @@ name: Source Check
 
 on:
   push:
-    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, main ]
+    branches: [ port/tg-13.1.1, feature/classic-telegram-11x, feature/telegram-ai-analyzer, claude/dual-shell-stabilize, feat/folder-locks-dual, feat/ai-center-visual, feature/polygon-core-design, feature/polygon-cloud-modern, main ]
   pull_request:
   workflow_dispatch:
 
@@ -22,10 +22,14 @@ jobs:
         run: |
           python3 scripts/apply_overlay.py patches/tg13
           python3 scripts/verify_tg13.py
+          python3 scripts/verify_polygon.py
           python3 scripts/verify_classic_shell.py
           python3 scripts/verify_ai_analyzer.py
           java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/messenger/telepremium
           java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumAnalyzerActivity.java
+          java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudActivity.java
+          java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudFolderPickerActivity.java
+          java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudSpecialActivity.java
           java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumClassicDrawer.java
           java scripts/CheckJavaSyntax.java upstream/Telegram/TMessagesProj/src/main/java/org/telegram/ui/TelePremiumClassicSettingsActivity.java
       - name: Pure-Java tests

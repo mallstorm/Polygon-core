@@ -39,12 +39,15 @@ public final class TelePremiumCloudManager {
     private boolean bootstrapInFlight;
     private volatile boolean remoteReady;
     private boolean publishingFirstIndex;
+    private boolean batchMoveInFlight;
+    private int regularCommitsInFlight;
 
     /** The encrypted local catalog is readable offline, but not writable. */
     public boolean isRemoteReady() { return active() && remoteReady; }
 
     private boolean requireWritable(Callback callback) {
         if (!active()) { callback.onComplete(TelePremiumCloudResetState.MESSAGE); return false; }
+        if (batchMoveInFlight) { callback.onComplete("Подождите завершения переноса файлов"); return false; }
         if (!remoteReady) {
             callback.onComplete("Vault offline: wait for sync before changing files");
             return false;
@@ -80,6 +83,7 @@ public final class TelePremiumCloudManager {
     public void bootstrap(Callback callback) {
         if (!active()) { if (callback != null) callback.onComplete(TelePremiumCloudResetState.MESSAGE); return; }
         synchronized (this) {
+            if (batchMoveInFlight) { if (callback != null) callback.onComplete("Выполняется перенос файлов"); return; }
             if (callback != null) bootstrapWaiters.add(callback);
             if (bootstrapInFlight) return;
             bootstrapInFlight = true;
@@ -128,7 +132,7 @@ public final class TelePremiumCloudManager {
         int days = getTrashRetentionDays();
         List<CloudNode> expired = expiredTrash(System.currentTimeMillis(), days);
         if (expired.isEmpty()) { callback.onComplete(0, null); return; }
-        if (!active() || !remoteReady) { callback.onComplete(0, "Vault offline"); return; }
+        if (!requireWritable(error -> callback.onComplete(0,error))) return;
         long now = System.currentTimeMillis();
         HashSet<Integer> payloadMessages = new HashSet<>();
         for (CloudNode node : expired) markDeleted(node, now, payloadMessages);
@@ -355,6 +359,66 @@ public final class TelePremiumCloudManager {
         node.parentId=parentId; node.modifiedAt=System.currentTimeMillis(); commit(callback);
     }
 
+    public interface BatchMoveCallback { void onComplete(int moved, String error); }
+
+    /**
+     * Publish one encrypted index rather than one network operation per file. Revalidate the
+     * source folders and lock session against the latest merged index. Show the move only
+     * after the index has been acknowledged; no payloads are duplicated or deleted here.
+     */
+    public void moveFiles(java.util.Map<String, String> expectedParents, String target,
+                          BatchMoveCallback callback) {
+        if (!requireWritable(error -> callback.onComplete(0, error))) return;
+        if (snapshot == null || bootstrapInFlight || regularCommitsInFlight != 0) {
+            callback.onComplete(0, "Дождитесь синхронизации облака");
+            return;
+        }
+        java.util.Map<String, String> request = new java.util.LinkedHashMap<>(expectedParents);
+        batchMoveInFlight = true;
+        store.loadLatest((remote, loadError) -> {
+            if (!active() || loadError != null) {
+                finishBatch(0, !active() ? TelePremiumCloudResetState.MESSAGE : loadError, callback);
+                return;
+            }
+            final CloudSnapshot candidate;
+            final int count;
+            try {
+                if (remote != null && !snapshot.cloudId.equals(remote.cloudId))
+                    throw new IllegalArgumentException("Каталог облака изменился. Обновите список.");
+                CloudSnapshot merged = conflictResolver.merge(snapshot, remote);
+                java.util.List<CloudNode> changes = CloudBatchMove.plan(merged.nodes, request, target,
+                    org.telegram.messenger.telepremium.cloud.vault.VaultVisibility.view(merged.nodes));
+                count = changes.size();
+                if (count == 0) { finishBatch(0, null, callback); return; }
+                candidate = CloudSnapshot.decode(merged.encode());
+                java.util.Set<String> ids = new java.util.HashSet<>();
+                long now = System.currentTimeMillis();
+                for (CloudNode node : changes) { ids.add(node.id); now = Math.max(now, node.modifiedAt + 1); }
+                for (CloudNode node : candidate.nodes) if (ids.contains(node.id)) {
+                    node.parentId = target;
+                    node.modifiedAt = now;
+                }
+                candidate.generation++;
+                candidate.journalGeneration++;
+                candidate.clientId = clientId;
+            } catch (Exception error) {
+                finishBatch(0, error instanceof IllegalArgumentException ? error.getMessage()
+                    : "Не удалось подготовить перенос файлов", callback);
+                return;
+            }
+            store.save(candidate, saveError -> {
+                if (!active()) { finishBatch(0, TelePremiumCloudResetState.MESSAGE, callback); return; }
+                if (saveError == null) snapshot = candidate;
+                finishBatch(saveError == null ? count : 0, saveError, callback);
+            });
+        });
+    }
+
+    private void finishBatch(int moved, String error, BatchMoveCallback callback) {
+        batchMoveInFlight = false;
+        callback.onComplete(moved, error);
+    }
+
     public void trash(CloudNode node, Callback callback) {
         if(!requireWritable(callback))return;
         long now=System.currentTimeMillis();
@@ -397,7 +461,7 @@ public final class TelePremiumCloudManager {
 
     /** Drops lock records that no longer protect any payload. */
     public void clearFinishedLocks(Callback callback) {
-        if(snapshot==null||!remoteReady){callback.onComplete(null);return;}
+        if(snapshot==null||!remoteReady||batchMoveInFlight){callback.onComplete(null);return;}
         java.util.List<CloudNode> done=org.telegram.messenger.telepremium.cloud.vault.VaultLockTree.finishedUnlocks(snapshot.nodes);
         if(done.isEmpty()){callback.onComplete(null);return;}
         for(CloudNode f:done){f.lock=null;f.lockOff=false;f.modifiedAt=System.currentTimeMillis();}
@@ -491,7 +555,11 @@ public final class TelePremiumCloudManager {
             callback.onComplete("Vault offline: encrypted catalog is read-only");
             return;
         }
-        commitMerged(callback, 0);
+        regularCommitsInFlight++;
+        commitMerged(error -> {
+            regularCommitsInFlight--;
+            callback.onComplete(error);
+        }, 0);
     }
 
     private void commitMerged(Callback callback, int attempt) {

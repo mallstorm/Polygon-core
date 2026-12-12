@@ -11,15 +11,25 @@ import org.telegram.messenger.telepremium.cloud.CloudSnapshot;
 import org.telegram.messenger.telepremium.cloud.TelePremiumCloudManager;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 
 public class TelePremiumCloudDiagnosticsActivity extends BaseFragment {
     private final int account;
     public TelePremiumCloudDiagnosticsActivity(int account){this.account=account;}
+    @Override public Theme.ResourcesProvider getResourceProvider() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()
+                ? PolygonDesign.PROVIDER : super.getResourceProvider();
+    }
+
     @Override public View createView(Context context){
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);actionBar.setTitle(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_166", org.telegram.messenger.R.string.TP_L10N_166));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick(){@Override public void onItemClick(int id){if(id==-1)finishFragment();}});
         ScrollView s=new ScrollView(context);LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);s.addView(list);fragmentView=s;
+        if (getResourceProvider() == PolygonDesign.PROVIDER) {
+            s.setBackgroundColor(PolygonDesign.BASE);
+            list.setPadding(AndroidUtilities.dp(12),AndroidUtilities.dp(10),AndroidUtilities.dp(12),AndroidUtilities.dp(10));
+        }
         TelePremiumCloudManager cloud=TelePremiumCloudManager.getInstance(account);
         cloud.bootstrap(error->{
             list.removeAllViews();CloudSnapshot snap=cloud.getSnapshot();CloudIntegrityChecker.Result r=cloud.checkIntegrity();
@@ -32,5 +42,10 @@ public class TelePremiumCloudDiagnosticsActivity extends BaseFragment {
             add(list,context,org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_174", org.telegram.messenger.R.string.TP_L10N_174),String.valueOf(r.cycles));
         });return fragmentView;
     }
-    private void add(LinearLayout list,Context context,String name,String value){TextCell c=new TextCell(context,getResourceProvider());c.setTextAndValue(name,value,true);list.addView(c,new LinearLayout.LayoutParams(-1,AndroidUtilities.dp(58)));}
+    private void add(LinearLayout list,Context context,String name,String value){TextCell c=new TextCell(context,getResourceProvider());c.setTextAndValue(name,value,true);LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,AndroidUtilities.dp(56));
+        if (getResourceProvider() == PolygonDesign.PROVIDER) {
+            c.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 11, PolygonDesign.LINE));
+            lp.bottomMargin = AndroidUtilities.dp(5);
+        }
+        list.addView(c,lp);}
 }

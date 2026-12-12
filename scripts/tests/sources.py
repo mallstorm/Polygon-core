@@ -36,6 +36,7 @@ SOURCES = [
     "cloud/vault/VaultAttemptLimiter.java",
     "cloud/CloudFileHasher.java",
     "cloud/CloudNode.java",
+    "cloud/CloudBatchMove.java",
     "cloud/CloudSnapshot.java",
     "cloud/CloudConflictResolver.java",
     "cloud/CloudIntegrityChecker.java",

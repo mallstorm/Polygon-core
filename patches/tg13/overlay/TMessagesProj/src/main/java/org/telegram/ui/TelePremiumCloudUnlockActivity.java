@@ -19,6 +19,7 @@ import org.telegram.messenger.telepremium.theme.TelePremiumThemeController;
 import org.telegram.messenger.telepremium.theme.TelePremiumThemePreset;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.concurrent.Executor;
 
@@ -35,6 +36,11 @@ public class TelePremiumCloudUnlockActivity extends BaseFragment {
         this.account = account;
         this.category = category;
         this.onUnlocked = onUnlocked;
+    }
+
+    @Override public Theme.ResourcesProvider getResourceProvider() {
+        return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon()
+                ? PolygonDesign.PROVIDER : super.getResourceProvider();
     }
 
     @Override
@@ -75,6 +81,8 @@ public class TelePremiumCloudUnlockActivity extends BaseFragment {
         if (hasPattern) {
             patternView = new TelePremiumPatternView(context);
             patternView.setListener(this::verifyPattern);
+            if (getResourceProvider() == PolygonDesign.PROVIDER)
+                patternView.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 16, PolygonDesign.LINE));
             LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(AndroidUtilities.dp(260), AndroidUtilities.dp(260));
             pp.gravity = Gravity.CENTER_HORIZONTAL;
             pp.setMargins(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(14));
