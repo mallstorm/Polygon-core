@@ -1427,7 +1427,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudActivity.java",
       "base_sha256": null,
-      "sha256": "c135f3132889aaee88312b2b0272f894f6032d9de4dfa930537f3194da6f3a2d"
+      "sha256": "eb573e049b1b94d49cf9e51f507b989be3cdf3e6e3e0b3aa274091c34b054d3c"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudDiagnosticsActivity.java",
