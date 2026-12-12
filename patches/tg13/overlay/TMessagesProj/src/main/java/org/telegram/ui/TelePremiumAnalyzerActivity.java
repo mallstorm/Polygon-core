@@ -865,6 +865,9 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
 
   private void show(int requestedTab) {
     if (!unlocked) return;
+    // Replacing the render revision invalidates every callback from the previous view.
+    // Close its token as well, so switching context cannot leave a permanently busy composer.
+    if (activeAgentTurn != null) cancelAgentIfActive();
     final int tab = CenterRoutes.normalize(requestedTab);
     int oldScreen = screen;
     if (tab == 0 && oldScreen != 0 && oldScreen != 9) backTo = oldScreen;
