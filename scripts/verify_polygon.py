@@ -46,7 +46,11 @@ pairs.extend((('Меню: действие',P,const('SURFACE')),
               ('Закрепление: акцент',A,const('SURFACE')),
               ('Замок папки: выбор',const('BASE'),A),
               ('Замок папки: точки',blend(0xd7bac6d2,const('SURFACE')),const('SURFACE')),
-              ('Замок папки: ошибка',0xffff9aa4,const('SURFACE'))))
+              ('Замок папки: ошибка',0xffff9aa4,const('SURFACE')),
+              ('Облако: счётчик выбора',P,const('PINNED')),
+              ('Облако: текст карточки файла',P,const('SURFACE')),
+              ('Облако: кнопка переноса',P,const('BUTTON_PRESSED')),
+              ('Облако: подпись папки назначения',S,const('SURFACE'))))
 min_r=min(ratio(a,b) for _,a,b in pairs)
 for label,a,b in pairs:
     r=ratio(a,b)
@@ -61,6 +65,14 @@ assert 'new SettingsActivity(args)' in tabs and 'new ProfileActivity(profileArgs
 assert 'new TelePremiumCloudActivity(currentAccount)' in tabs
 assert 'polygonPresentation(savedTheme)' in code('TelePremiumCloudActivity.java')
 assert 'search.setCompoundDrawableTintList' in code('TelePremiumCloudActivity.java')
+for suffix in ('Activity','DiagnosticsActivity','FolderPickerActivity','SecurityActivity','SpecialActivity','UnlockActivity'):
+    cloud_screen=code('TelePremiumCloud'+suffix+'.java')
+    assert '? PolygonDesign.PROVIDER : super.getResourceProvider()' in cloud_screen, suffix
+cloud = code('TelePremiumCloudActivity.java')
+assert 'PolygonDesign.panel(PolygonDesign.SURFACE, 12, PolygonDesign.LINE)' in cloud
+assert 'renderFileResults' in cloud and 'pickBatchDestination' in cloud
+assert 'PolygonDesign.row(PolygonDesign.SURFACE, 11)' in code('TelePremiumCloudFolderPickerActivity.java')
+
 assert 'new RecyclerListView(context, resourceProvider == PolygonDesign.PROVIDER' in code('ContactsActivity.java')
 assert 'new UserCell(mContext, 58, 1, false, themed)' in code('Adapters/ContactsAdapter.java')
 assert 'if (!polygonShell && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)' in tabs
