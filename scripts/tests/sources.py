@@ -12,6 +12,7 @@ SOURCES = [
     "TelePremiumDesign.java",
     "aicenter/CenterData.java",
     "aicenter/CenterRoutes.java",
+    "aicenter/CenterAgentIntent.java",
     "aicenter/CenterReportRequest.java",
     "aicenter/CenterDocuments.java",
     "aicenter/CenterInputFiles.java",
