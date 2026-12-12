@@ -101,6 +101,15 @@ public final class VaultVisibility {
                     && n.state != CloudNode.STATE_DELETED && !session.isUnlocked(n.id);
         }
 
+        /** General views must not reveal files from a lock domain even during an unlock session. */
+        public List<CloudNode> filterPublic(List<CloudNode> in) {
+            if (!anyLock) return in;
+            List<CloudNode> out = new ArrayList<>(in.size());
+            for (CloudNode node : in) if (visible(node) && !isProtected(node)
+                    && !(node.type == CloudNode.TYPE_FOLDER && node.lock != null)) out.add(node);
+            return out;
+        }
+
         public <T extends CloudNode> List<T> filter(List<T> in) {
             if (!anyLock) return in;
             List<T> out = new ArrayList<>(in.size());

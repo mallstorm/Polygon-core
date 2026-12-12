@@ -650,6 +650,11 @@
       "sha256": "88ce4db842f2286f75525217483ed039b9a3d42b26348c3043d428f965c062c0"
     },
     {
+      "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/cloud/CloudBatchMove.java",
+      "base_sha256": null,
+      "sha256": "3fcd11267c3a5b3384adc3630ce38477c03ec9872838594187036e5351e89637"
+    },
+    {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/cloud/CloudConflictResolver.java",
       "base_sha256": null,
       "sha256": "560671071e4e7b58f37231588d1e70fd3e6e0570e8fd5ecd7e5b7d395f6c622a"
@@ -752,7 +757,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/cloud/TelePremiumCloudManager.java",
       "base_sha256": null,
-      "sha256": "5e93c2ceb74135199e2ac67bb61871ea069d4f3a733799d3e36e05a5bc9c72e5"
+      "sha256": "4d1eb697f9f11814cbcbac4da01cc44795021d6dc231f3973520d18602863aa3"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/cloud/TelePremiumCloudPeerManager.java",
@@ -902,7 +907,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/cloud/vault/VaultVisibility.java",
       "base_sha256": null,
-      "sha256": "24de649009c3124537d60398c7a993cfa958996819cc2fc384dceea0996c67e9"
+      "sha256": "1d5e5fd80e0ff6697e0866a3dd2e5a4c163ed97eee6b427d8d09ff66108a8095"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/media/TelePremiumArtworkLoader.java",
@@ -1342,7 +1347,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudActivity.java",
       "base_sha256": null,
-      "sha256": "f4e58aaab42746d6a121dfce02a7894a9a2741ff31b981920b58e8a75726a694"
+      "sha256": "2d2ca5c90d969fd12efabcb2aeda2f87aa40ed0bf6ec13e0f8fedc48f97b1046"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudDiagnosticsActivity.java",
@@ -1352,7 +1357,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudFolderPickerActivity.java",
       "base_sha256": null,
-      "sha256": "e25979d70a3a13db7d58b18611dba5d672767d9c45877bddaae5b94d9cd8d0d8"
+      "sha256": "cf8844081a848ae330034ed2de901d51c35e72a41d5ca5aced3e7f65bdcf99ad"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudGalleryActivity.java",
@@ -1367,7 +1372,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudSpecialActivity.java",
       "base_sha256": null,
-      "sha256": "9bd71b494be1cb416663bbb546d50cf67b947546f6af458f9ca59967e5bba583"
+      "sha256": "994bd0f61becec5815d20750be7e22c9d72c290fe6b58767f7c4b7ee2feea728"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudUnlockActivity.java",
