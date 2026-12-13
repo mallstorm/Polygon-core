@@ -3,4 +3,6 @@
     <item android:drawable="@color/polygon_start_background" />
     <item android:width="212dp" android:height="212dp" android:gravity="center"
         android:drawable="@drawable/polygon_start_mark" />
+    <item android:width="200dp" android:height="80dp" android:gravity="bottom|center_horizontal"
+        android:bottom="18dp" android:drawable="@drawable/polygon_start_wordmark" />
 </layer-list>

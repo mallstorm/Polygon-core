@@ -1660,6 +1660,36 @@
       "sha256": "ae9531a0411477370e9fcda6bf3b025e176197ab74966c1023d87caec4f78300"
     },
     {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_core.xml",
+      "base_sha256": null,
+      "sha256": "01eb0972e6441997aec8f8a08303e9b89ea67b6985394f6616baab1e014bd25f"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_frame.xml",
+      "base_sha256": null,
+      "sha256": "f2bad133390fd435bd70a82f7c55a2757ee5bdd4266f3b3565d49159f9e18aa3"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_left.xml",
+      "base_sha256": null,
+      "sha256": "fac1e65c0da4e6625db372477092784c64340505646e903d6aa10b650fae03cc"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_right.xml",
+      "base_sha256": null,
+      "sha256": "503abb8fdc5e8f126ac5a27919ef656c328968f224a78aa8b78bc95912785d4c"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_shine.xml",
+      "base_sha256": null,
+      "sha256": "821fee3b254048ea2081d20cb28c1f726daf2d1e35cf49fec0f5ba26da6e6cf9"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/animator/polygon_start_upper.xml",
+      "base_sha256": null,
+      "sha256": "7e7c56becb20b4ab565a39851095b5c3ba56b4724840d8e79104aab166107515"
+    },
+    {
       "path": "TMessagesProj/src/main/res/drawable/polygon_core_adaptive_mark.xml",
       "base_sha256": null,
       "sha256": "4fd25b10001694ea296741935d6887a8b73fd4d9982d76ca471c5e02fd761c3d"
@@ -1672,12 +1702,27 @@
     {
       "path": "TMessagesProj/src/main/res/drawable/polygon_start_background.xml",
       "base_sha256": null,
-      "sha256": "bd9e0ec31e7d7f25ed80101be2b2e8d986ea7a114a7a096fa031d8b5773c1136"
+      "sha256": "05462a45b3ba18db5dd7f8ffda2412137c1472fe14ffa0d1bafda13756687f6b"
     },
     {
       "path": "TMessagesProj/src/main/res/drawable/polygon_start_mark.xml",
       "base_sha256": null,
       "sha256": "63d75795cb44ccb2ad8ddadb638718db9f01e65aab9e44e9c2d37b959a6aedad"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/drawable/polygon_start_motion.xml",
+      "base_sha256": null,
+      "sha256": "bb60adf773ae9772747f92b78399171034418b9b8c2dadb1e12827efb40fb895"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/drawable/polygon_start_motion_vector.xml",
+      "base_sha256": null,
+      "sha256": "952121d4744fa5d3b2d2b88bbb361671a5a40c602644fdd732d56eaa9be56a1c"
+    },
+    {
+      "path": "TMessagesProj/src/main/res/drawable/polygon_start_wordmark.xml",
+      "base_sha256": null,
+      "sha256": "37ead55dee52b375b6ba83a567544266e6336f8aca7d320904c4c65a76f9c368"
     },
     {
       "path": "TMessagesProj/src/main/res/drawable/tp_aic_accounts.xml",
@@ -2287,7 +2332,7 @@
     {
       "path": "TMessagesProj/src/main/res/values-v31/polygon_start.xml",
       "base_sha256": null,
-      "sha256": "6ae92a24d7ddffd14c346f8dfd28a66ff938a9d0724f8a588d0e7a36a73b93bc"
+      "sha256": "62b5a208bff97e9c2da893e8aa38296c195ae377deaa111435362c7fad86b6f3"
     },
     {
       "path": "TMessagesProj/src/main/res/xml/provider_paths.xml",
@@ -2297,7 +2342,7 @@
     {
       "path": "TMessagesProj_App/build.gradle",
       "base_sha256": "d0d805061e01e41d7f9ba6bd42193c7e4c9c712f321f766ad6a85d1e5a09fd1b",
-      "sha256": "43687be7dd8a260f9635fbad57fed8d9c30ff6329e92537a50b6c6cc3b904ce0"
+      "sha256": "764c4a8cf4513f4e0ab4d97fe9f3cb42e3d74f5e01e08a16897688e9a3a9fb4b"
     },
     {
       "path": "build.gradle",
@@ -2307,7 +2352,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "8c549edabce4902470923e680aefec23217ef822d10bd50a0c55a9c182b61096"
+      "sha256": "41d56f99f686ef14d0537ac4db26cb52722765a418bd78b62db6ab72e34e2af5"
     },
     {
       "path": "settings.gradle",

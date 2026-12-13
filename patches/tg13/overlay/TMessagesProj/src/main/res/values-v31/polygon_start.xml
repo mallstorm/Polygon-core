@@ -3,6 +3,7 @@
     <style name="Theme.Polygon.Start" parent="Theme.Polygon.Start.Base">
         <item name="android:windowBackground">@color/polygon_start_background</item>
         <item name="android:windowSplashScreenBackground">@color/polygon_start_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/polygon_start_mark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/polygon_start_motion</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/polygon_start_wordmark</item>
     </style>
 </resources>

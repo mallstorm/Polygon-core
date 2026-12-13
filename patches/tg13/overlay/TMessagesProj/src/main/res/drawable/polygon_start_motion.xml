@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/polygon_start_motion_vector">
+    <target android:name="frame" android:animation="@animator/polygon_start_frame" />
+    <target android:name="upper" android:animation="@animator/polygon_start_upper" />
+    <target android:name="left" android:animation="@animator/polygon_start_left" />
+    <target android:name="right" android:animation="@animator/polygon_start_right" />
+    <target android:name="core" android:animation="@animator/polygon_start_core" />
+    <target android:name="shine" android:animation="@animator/polygon_start_shine" />
+</animated-vector>

@@ -67,6 +67,17 @@ android {
     }
 
     packagingOptions {
+        resources {
+            // R8 removes the unused Picnic/SIKE implementations, but does not strip their tables.
+            // Keep the provider, PDFBox fonts/CMaps and all PDF and Vault data formats intact.
+            excludes += [
+                'org/bouncycastle/pqc/crypto/picnic/lowmc.properties',
+                'org/bouncycastle/pqc/crypto/sike/p434.properties',
+                'org/bouncycastle/pqc/crypto/sike/p503.properties',
+                'org/bouncycastle/pqc/crypto/sike/p610.properties',
+                'org/bouncycastle/pqc/crypto/sike/p751.properties'
+            ]
+        }
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols += ["**/libgojni.so"]
