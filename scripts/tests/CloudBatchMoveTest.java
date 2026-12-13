@@ -33,6 +33,13 @@ public final class CloudBatchMoveTest {
         VaultVisibility.View closed = new VaultVisibility.View(nodes,session);
         Map<String,String> files = Map.of(photo.id,rootId,song.id,rootId,app.id,rootId);
         check(CloudBatchMove.plan(nodes,files,publicDir.id,closed).size()==3,"all three file types");
+        Map<String,String> single = Map.of(photo.id, rootId);
+        check(CloudBatchMove.plan(nodes,single,publicDir.id,closed).equals(List.of(photo)), "single selection uses atomic planner");
+        rejects(() -> CloudBatchMove.plan(nodes,single,nested.id,closed));
+        photo.parentId = publicDir.id; // Concurrent update before the picker accepts a destination.
+        rejects(() -> CloudBatchMove.plan(nodes,single,nested.id,closed));
+        rejects(() -> CloudBatchMove.plan(nodes,single,rootId,closed));
+        photo.parentId = rootId;
         check(CloudBatchMove.plan(nodes,files,rootId,closed).isEmpty(),"already at target");
         check(photo.parentId.equals(rootId)&&song.parentId.equals(rootId)&&app.parentId.equals(rootId),"planner never changes live nodes");
         rejects(() -> CloudBatchMove.plan(nodes,files,nested.id,closed));

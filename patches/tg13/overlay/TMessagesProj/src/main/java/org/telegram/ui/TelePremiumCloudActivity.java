@@ -890,29 +890,41 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     private void pickBatchDestination() {
         if (movingFiles || moveSelection.isEmpty()) return;
         final int account=moveAccount, generation=moveSelectionGeneration;
+        final long owner = UserConfig.getInstance(account).getClientUserId();
         final java.util.LinkedHashMap<String,String> request=new java.util.LinkedHashMap<>(moveSelection);
-        final TelePremiumCloudManager manager=TelePremiumCloudManager.getInstance(account);
         presentFragment(new TelePremiumCloudFolderPickerActivity(account,"root","Куда перенести файлы?",true,(id,name)->{
-            if (disposed || generation!=moveSelectionGeneration || !moveSelection.equals(request)) return;
-            for (String fileId : request.keySet()) {
-                CloudNode file=manager.findNodeById(fileId);
-                if (file==null || !manager.isVisible(file)
-                        || !TelePremiumCloudAccessGate.canExposeNode(context,file)) {
-                    clearMoveSelection();
-                    finishMutation("Доступ к выбранным файлам изменился", "");
-                    return;
-                }
-            }
-            movingFiles=true;
-            setSyncText(cloudText("Перенос…", "Moving…"),true);
-            manager.moveFiles(request,id,(count,error)->{
-                if (error==null && count>0) VaultRekeyJob.kick(account,null);
-                movingFiles=false;
-                if (disposed || generation!=moveSelectionGeneration) return;
-                if (error==null) clearMoveSelection();
-                finishMutation(error,count==0?"Файлы уже в этой папке":"Перенесено: "+count+" → «"+name+"»");
-            });
+            if (disposed || generation!=moveSelectionGeneration || !moveSelection.equals(request)
+                    || owner == 0 || UserConfig.getInstance(account).getClientUserId() != owner) return;
+            executeFileMove(account, request, id, name, true, generation);
         }));
+    }
+
+    /** Single and multi-selection share the same authorization and atomic catalog mutation. */
+    private void executeFileMove(int account, java.util.Map<String,String> request, String id,
+                                 String name, boolean batchSelection, int generation) {
+        if (disposed || movingFiles || !UserConfig.getInstance(account).isClientActivated()) return;
+        TelePremiumCloudManager manager = TelePremiumCloudManager.getInstance(account);
+        for (String fileId : request.keySet()) {
+            CloudNode file = manager.findNodeById(fileId);
+            if (file == null || !manager.isVisible(file)
+                    || !TelePremiumCloudAccessGate.canExposeNode(context, file)) {
+                if (batchSelection) clearMoveSelection();
+                finishMutation(cloudText("Доступ к выбранным файлам изменился", "Access to the selected files changed"), "");
+                return;
+            }
+        }
+        movingFiles = true;
+        setSyncText(cloudText("Перенос…", "Moving…"), true);
+        manager.moveFiles(request, id, (count, error) -> {
+            movingFiles = false;
+            if (error == null && count > 0) VaultRekeyJob.kick(account, null);
+            if (disposed || generation != moveSelectionGeneration) return;
+            if (batchSelection && error == null) clearMoveSelection();
+            String success = count == 0 ? cloudText("Файлы уже в этой папке", "Files are already in this folder")
+                    : batchSelection ? cloudText("Перенесено: ", "Moved: ") + count + " → «" + name + "»"
+                    : org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_130", org.telegram.messenger.R.string.TP_L10N_130) + name + "»";
+            finishMutation(error, success);
+        });
     }
 
     private void addCategories() {
@@ -1319,11 +1331,17 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     }
 
     private void chooseMoveFolder(AccountNode item) {
-        presentFragment(new TelePremiumCloudFolderPickerActivity(item.account,"root",org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_129", org.telegram.messenger.R.string.TP_L10N_129),(id,name)->
-                {
-                    CloudNode target=TelePremiumCloudManager.getInstance(item.account).findNodeById(id);
-                    if(target!=null&&TelePremiumCloudManager.getInstance(item.account).view().isClosedLock(target)){setSyncText("Папка закрыта: сначала откройте её",false);return;}
-                    TelePremiumCloudManager.getInstance(item.account).move(item.node,id,e->{finishMutation(e,org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_130", org.telegram.messenger.R.string.TP_L10N_130)+name+"»");if(e==null)VaultRekeyJob.kick(item.account,null);});
+        if (movingFiles || disposed) return;
+        final int generation = moveSelectionGeneration;
+        final long owner = UserConfig.getInstance(item.account).getClientUserId();
+        // Pin the original parent before showing the picker, not when it returns.
+        final java.util.Map<String,String> request = Collections.singletonMap(item.node.id, item.node.parentId);
+        presentFragment(new TelePremiumCloudFolderPickerActivity(item.account, "root",
+                org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_129", org.telegram.messenger.R.string.TP_L10N_129),
+                (id, name) -> {
+                    if (disposed || generation != moveSelectionGeneration || owner == 0
+                            || UserConfig.getInstance(item.account).getClientUserId() != owner) return;
+                    executeFileMove(item.account, request, id, name, false, generation);
                 }));
     }
 

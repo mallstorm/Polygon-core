@@ -79,6 +79,10 @@ assert 'cloudText("Переместить", "Move") + " (" + count + ")"' in clo
 assert 'if (index == 0) pickBatchDestination();' in cloud
 assert 'generation != moveSelectionGeneration || movingFiles' in cloud
 assert 'moveSelection.keySet().retainAll(visibleIds)' in cloud and 'moveAccount != item.account' in cloud
+assert cloud.count('manager.moveFiles(request, id,') == 1
+assert 'executeFileMove(account, request, id, name, true, generation);' in cloud
+assert 'executeFileMove(item.account, request, id, name, false, generation);' in cloud
+assert '.move(item.node,' not in cloud
 assert 'showCloudSources()' in cloud and 'switchToCloudAccount(accounts.get(position - 1))' in cloud
 assert 'if (polygon || !"root".equals(folderId)) accounts.setVisibility(View.GONE)' in cloud
 assert 'canExposeCategory(context, activeCategory)' in cloud and 'contentsHidden(folderId)' in cloud

@@ -354,11 +354,6 @@ public final class TelePremiumCloudManager {
         node.name=name; node.modifiedAt=System.currentTimeMillis(); commit(callback);
     }
 
-    public void move(CloudNode node, String parentId, Callback callback) {
-        if(!requireWritable(callback))return;
-        node.parentId=parentId; node.modifiedAt=System.currentTimeMillis(); commit(callback);
-    }
-
     public interface BatchMoveCallback { void onComplete(int moved, String error); }
 
     /**
