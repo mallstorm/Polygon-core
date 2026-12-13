@@ -142,6 +142,11 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     private String activeCategory;
     private static final int NO_MOVE_ACCOUNT = -2;
     private boolean movingFiles;
+    private int rekeyMoveAccount = NO_MOVE_ACCOUNT;
+    private long rekeyMoveOwner;
+    private String rekeyMoveTarget;
+    private final java.util.Set<String> rekeyMoveFiles = new java.util.HashSet<>();
+    private final Runnable refreshMoveProgress = this::renderMoveProgress;
     private int moveAccount = NO_MOVE_ACCOUNT;
     private int moveSelectionGeneration;
     private final java.util.LinkedHashMap<String, String> moveSelection = new java.util.LinkedHashMap<>();
@@ -358,6 +363,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
 
     private void updateTransferStrip(CloudTransferManager.Task task) {
         if (transferStrip == null) return;
+        if (showMoveProgress()) return;
         if (quietPreviewDownload && task != null && task.type == CloudTransferManager.TYPE_DOWNLOAD) {
             transferStrip.setVisibility(View.GONE);
             return;
@@ -391,7 +397,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             transferStrip.postDelayed(() -> {
                 CloudTransferManager.Task current = transferManager == null ? null : transferManager.getTask();
                 if (current != null && current.state == CloudTransferManager.COMPLETED) {
-                    transferStrip.setVisibility(View.GONE);
+                    if (!showMoveProgress()) transferStrip.setVisibility(View.GONE);
                     transferManager.clear();
                 }
             }, 1500);
@@ -560,6 +566,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
 
     @Override public void onFragmentDestroy() {
         disposed = true;
+        AndroidUtilities.cancelRunOnUIThread(refreshMoveProgress);
         VaultFolderSession.shared().removeListener(lockListener);
         AndroidUtilities.cancelRunOnUIThread(reconnectSync);
         for (int account : connectionAccounts)
@@ -580,7 +587,10 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     @Override public void onResume() {
         super.onResume();
         applySecureFlag();
-        if (!disposed && syncState != null) syncSelectedAccount(false);
+        if (!disposed && syncState != null) {
+            syncSelectedAccount(false);
+            renderMoveProgress();
+        }
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
@@ -914,17 +924,95 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             }
         }
         movingFiles = true;
-        setSyncText(cloudText("Перенос…", "Moving…"), true);
+        setSyncText(cloudText("Обновляем каталог…", "Updating catalog…"), true);
         manager.moveFiles(request, id, (count, error) -> {
             movingFiles = false;
-            if (error == null && count > 0) VaultRekeyJob.kick(account, null);
+            boolean rekey = false;
+            if (error == null && count > 0) {
+                if (!disposed) rekey = trackMoveRekey(account, request, id, manager.getSnapshot());
+                VaultRekeyJob.kick(account, null);
+                if (!disposed) renderMoveProgress();
+            }
             if (disposed || generation != moveSelectionGeneration) return;
             if (batchSelection && error == null) clearMoveSelection();
             String success = count == 0 ? cloudText("Файлы уже в этой папке", "Files are already in this folder")
                     : batchSelection ? cloudText("Перенесено: ", "Moved: ") + count + " → «" + name + "»"
                     : org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_130", org.telegram.messenger.R.string.TP_L10N_130) + name + "»";
-            finishMutation(error, success);
+            finishMutation(error, !rekey ? success
+                    : cloudText("Каталог обновлён", "Catalog updated"));
         });
+    }
+
+    private boolean trackMoveRekey(int account, java.util.Map<String, String> request, String target,
+                                CloudSnapshot snapshot) {
+        if (snapshot == null) return false;
+        java.util.Set<String> files = new java.util.HashSet<>();
+        for (CloudNode node : org.telegram.messenger.telepremium.cloud.vault.VaultLockTree.filesNeedingRekey(snapshot.nodes)) {
+            if (request.containsKey(node.id) && target.equals(node.parentId) && !target.equals(request.get(node.id))) {
+                files.add(node.id);
+            }
+        }
+        if (files.isEmpty()) return false;
+        if (account != rekeyMoveAccount || !target.equals(rekeyMoveTarget)) rekeyMoveFiles.clear();
+        rekeyMoveFiles.addAll(files);
+        rekeyMoveAccount = account;
+        rekeyMoveOwner = UserConfig.getInstance(account).getClientUserId();
+        rekeyMoveTarget = target;
+        return true;
+    }
+
+    private void renderMoveProgress() {
+        AndroidUtilities.cancelRunOnUIThread(refreshMoveProgress);
+        if (disposed || transferStrip == null) return;
+        updateTransferStrip(transferManager == null ? null : transferManager.getTask());
+    }
+
+    private boolean showMoveProgress() {
+        if (disposed || rekeyMoveFiles.isEmpty() || (selectedAccount >= 0 && selectedAccount != rekeyMoveAccount)
+                || UserConfig.getInstance(rekeyMoveAccount).getClientUserId() != rekeyMoveOwner) return false;
+        CloudSnapshot snapshot = TelePremiumCloudManager.getInstance(rekeyMoveAccount).getSnapshot();
+        if (snapshot == null) return false;
+        int present = 0;
+        for (CloudNode node : snapshot.nodes) {
+            if (rekeyMoveFiles.contains(node.id) && rekeyMoveTarget.equals(node.parentId)
+                    && node.state == CloudNode.STATE_ACTIVE) present++;
+        }
+        java.util.Set<String> pending = new java.util.HashSet<>();
+        for (CloudNode node : org.telegram.messenger.telepremium.cloud.vault.VaultLockTree.filesNeedingRekey(snapshot.nodes)) {
+            if (rekeyMoveFiles.contains(node.id) && rekeyMoveTarget.equals(node.parentId)
+                    && node.state == CloudNode.STATE_ACTIVE) pending.add(node.id);
+        }
+        final int total = rekeyMoveFiles.size();
+        final int remaining = pending.size();
+        if (remaining == 0) {
+            rekeyMoveFiles.clear();
+            if (present == total) setSyncText(cloudText("✓  Перенос завершён: ", "✓  Move finished: ") + total, true);
+            return false;
+        }
+        VaultRekeyJob.Progress work = VaultRekeyJob.progress(rekeyMoveAccount);
+        boolean running = VaultRekeyJob.isRunning(rekeyMoveAccount);
+        String title;
+        if (!running) title = cloudText("Перенос приостановлен", "Move paused");
+        else if (work == null || !pending.contains(work.nodeId)) {
+            title = cloudText("Ожидаем перешифрования…", "Waiting to re-encrypt…");
+        } else if (work.phase == VaultRekeyJob.Phase.REENCRYPTING_AND_UPLOADING) {
+            title = cloudText("Шифруем и загружаем…", "Encrypting and uploading…");
+        } else if (work.phase == VaultRekeyJob.Phase.CONFIRMING) {
+            title = cloudText("Подтверждаем перенос…", "Confirming move…");
+        } else {
+            title = cloudText("Готовим файл из облака…", "Preparing cloud file…");
+        }
+        transferStrip.setVisibility(View.VISIBLE);
+        transferTitle.setText(title);
+        transferPercent.setText((present - remaining) + "/" + total);
+        transferProgress.setProgress((present - remaining) * 1000 / total);
+        transferDetails.setSingleLine(true);
+        transferDetails.setMaxLines(1);
+        transferDetails.setText(running ? cloudText("Смена ключа защиты", "Changing encryption key")
+                : cloudText("Откройте защищённую папку и проверьте сеть", "Unlock the protected folder and check your connection"));
+        AndroidUtilities.cancelRunOnUIThread(refreshMoveProgress);
+        if (running) AndroidUtilities.runOnUIThread(refreshMoveProgress, 700);
+        return true;
     }
 
     private void addCategories() {

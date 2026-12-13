@@ -25,6 +25,27 @@ public final class VaultRekeyJob {
 
     public interface Listener { void onState(int remaining, String error); }
 
+    public enum Phase { PREPARING, REENCRYPTING_AND_UPLOADING, CONFIRMING }
+    public static final class Progress {
+        public final String nodeId;
+        public final Phase phase;
+
+        private Progress(String nodeId, Phase phase) {
+            this.nodeId = nodeId;
+            this.phase = phase;
+        }
+    }
+
+    private static final Progress[] PROGRESS = new Progress[UserConfig.MAX_ACCOUNT_COUNT];
+
+    public static Progress progress(int account) {
+        synchronized (RUNNING) { return account >= 0 && account < PROGRESS.length ? PROGRESS[account] : null; }
+    }
+
+    private static void report(int account, String nodeId, Phase phase) {
+        synchronized (RUNNING) { PROGRESS[account] = new Progress(nodeId, phase); }
+    }
+
     private static final boolean[] RUNNING = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
 
     /** Main thread. Safe to call repeatedly (after unlock, sync, protect, move). */
@@ -43,7 +64,7 @@ public final class VaultRekeyJob {
     }
 
     private static void done(int account, int left, String error, Listener l) {
-        synchronized (RUNNING) { RUNNING[account] = false; }
+        synchronized (RUNNING) { PROGRESS[account] = null; RUNNING[account] = false; }
         if (l != null) l.onState(left, error);
     }
 
@@ -68,14 +89,17 @@ public final class VaultRekeyJob {
             return;
         }
         final CloudNode node = next;
+        report(account, node.id, Phase.PREPARING);
         new CloudDownloadManager(account).download(node, (state, file, error) -> {
             if (error != null) { failed.add(node.id); step(account, failed, l); return; }
             if (state != CloudDownloadManager.OFFLINE_AVAILABLE || file == null) return;
+            report(account, node.id, Phase.REENCRYPTING_AND_UPLOADING);
             final CloudPayloadRepository repo = new CloudPayloadRepository(account);
             repo.importUri(Uri.fromFile(file), node.parentId, node.name, node.mimeType, (fresh, importError) -> {
                 if (importError != null || fresh == null) {
                     file.delete(); failed.add(node.id); step(account, failed, l); return;
                 }
+                report(account, node.id, Phase.CONFIRMING);
                 manager.swapPayload(node, fresh, swapError -> {
                     file.delete();
                     try { TelePremiumVaultPendingIndexStore.remove(account, fresh.id); } catch (Throwable ignore) {}
