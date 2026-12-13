@@ -1447,7 +1447,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudActivity.java",
       "base_sha256": null,
-      "sha256": "eb573e049b1b94d49cf9e51f507b989be3cdf3e6e3e0b3aa274091c34b054d3c"
+      "sha256": "3ab6432ffa69dbc70dba9517f1baff83029afcc46f34c2946cb49f2ae2f9c514"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumCloudDiagnosticsActivity.java",
@@ -2277,7 +2277,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "cdbc7ca8eddc13bf0bc9bd32e19a5c2064f530b71e0d3928002e24cdc05c9d6b"
+      "sha256": "af4b9a12f208e4df8095c4eabeb11628532460874a6b974fdb8ef135cfbd18cc"
     },
     {
       "path": "settings.gradle",

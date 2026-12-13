@@ -47,9 +47,9 @@ pairs.extend((('Меню: действие',P,const('SURFACE')),
               ('Замок папки: выбор',const('BASE'),A),
               ('Замок папки: точки',blend(0xd7bac6d2,const('SURFACE')),const('SURFACE')),
               ('Замок папки: ошибка',0xffff9aa4,const('SURFACE')),
-              ('Облако: счётчик выбора',P,const('PINNED')),
+              ('Облако: выделенный файл',P,blend(0x243b8cf5,const('SURFACE'))),
               ('Облако: текст карточки файла',P,const('SURFACE')),
-              ('Облако: кнопка переноса',P,const('BUTTON_PRESSED')),
+              ('Облако: подпись выделенного файла',S,blend(0x243b8cf5,const('SURFACE'))),
               ('Облако: подпись папки назначения',S,const('SURFACE'))))
 min_r=min(ratio(a,b) for _,a,b in pairs)
 for label,a,b in pairs:
@@ -71,9 +71,14 @@ for suffix in ('Activity','DiagnosticsActivity','FolderPickerActivity','Security
 cloud = code('TelePremiumCloudActivity.java')
 assert 'PolygonDesign.panel(PolygonDesign.SURFACE, 12, PolygonDesign.LINE)' in cloud
 assert 'renderFileResults' in cloud and 'pickBatchDestination' in cloud
-assert 'addSectionTitle(title, action, !selectingFiles && selectable)' in cloud
-assert 'body.addView(select,new LinearLayout.LayoutParams(-1,-2))' not in cloud
-assert 'addHeadingAction(row, cloudText("Выбрать", "Select")' in cloud
+assert 'addSectionTitle(title, action);' in cloud and 'createMoveToolbar' not in cloud
+assert 'row.setOnLongClickListener(v -> toggleMoveSelection(v, item))' in cloud
+assert 'android.R.attr.state_selected' in cloud and 'Theme.blendOver(background, 0x243b8cf5)' in cloud
+assert 'more.setOnClickListener(v -> showNodeMenu(item))' in cloud
+assert 'cloudText("Переместить", "Move") + " (" + count + ")"' in cloud
+assert 'if (index == 0) pickBatchDestination();' in cloud
+assert 'generation != moveSelectionGeneration || movingFiles' in cloud
+assert 'moveSelection.keySet().retainAll(visibleIds)' in cloud and 'moveAccount != item.account' in cloud
 assert 'showCloudSources()' in cloud and 'switchToCloudAccount(accounts.get(position - 1))' in cloud
 assert 'if (polygon || !"root".equals(folderId)) accounts.setVisibility(View.GONE)' in cloud
 assert 'canExposeCategory(context, activeCategory)' in cloud and 'contentsHidden(folderId)' in cloud

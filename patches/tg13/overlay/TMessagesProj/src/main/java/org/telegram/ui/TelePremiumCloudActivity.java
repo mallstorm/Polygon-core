@@ -5,20 +5,18 @@ import org.telegram.messenger.telepremium.cloud.TelePremiumCloudFolderScanner;
 import org.telegram.messenger.telepremium.cloud.TelePremiumCloudFormat;
 
 import android.app.Activity;
-import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.OpenableColumns;
 import android.webkit.MimeTypeMap;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -143,12 +141,11 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     private EditText search;
     private String activeCategory;
     private static final int NO_MOVE_ACCOUNT = -2;
-    private boolean selectingFiles, movingFiles;
+    private boolean movingFiles;
     private int moveAccount = NO_MOVE_ACCOUNT;
     private int moveSelectionGeneration;
     private final java.util.LinkedHashMap<String, String> moveSelection = new java.util.LinkedHashMap<>();
-    private LinearLayout moveToolbar;
-    private TextView moveCount, moveAction, moveCancel, cloudScope;
+    private TextView cloudScope;
     private boolean catalogChecking, catalogSyncFailed;
     private Context context;
     private TelePremiumCloudManager cloud;
@@ -241,7 +238,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             public void afterTextChanged(Editable e) {}
         });
 
-        createMoveToolbar(page);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
@@ -296,7 +292,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
      * Swallow BACK for these views; only the root Cloud view may close to chats.
      */
     private boolean navigateBackWithinCloud() {
-        if (selectingFiles) {
+        if (movingFiles || !moveSelection.isEmpty()) {
             if (!movingFiles) { clearMoveSelection(); renderBody(); }
             return true;
         }
@@ -788,7 +784,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     private void renderBody() {
         if (body == null) return;
         body.removeAllViews();
-        updateMoveToolbar();
         String query = search == null ? "" : search.getText().toString().trim().toLowerCase();
         if (!query.isEmpty()) {
             List<AccountNode> results = collectSearchNodes(query);
@@ -800,7 +795,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             if (!TelePremiumCloudAccessGate.canExposeCategory(context, activeCategory)) {
                 final String lockedCategory = activeCategory;
                 clearMoveSelection();
-                updateMoveToolbar();
                 addSectionTitle(categoryTitle(activeCategory), filters);
                 addCloudState(cloudText("Раздел закрыт", "Section locked"),
                         cloudText("Открыть", "Unlock"),
@@ -819,7 +813,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         }
         if (selectedAccount >= 0 && TelePremiumCloudManager.getInstance(selectedAccount).view().contentsHidden(folderId)) {
             clearMoveSelection();
-            updateMoveToolbar();
             addSectionTitle(cloudText("Закрытая папка", "Locked folder"), null);
             addCloudState(cloudText("Содержимое недоступно, пока папка закрыта.", "Unlock the folder to see its files."), null, null);
             return;
@@ -829,17 +822,14 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     }
 
     private void renderFileResults(String title, String action, List<AccountNode> items, boolean searching) {
-        if (selectingFiles && !movingFiles) {
+        if (!moveSelection.isEmpty() && !movingFiles) {
             java.util.HashSet<String> visibleIds = new java.util.HashSet<>();
             for (AccountNode item : items) if (item.account == moveAccount && item.node.type == CloudNode.TYPE_FILE
                     && item.node.state == CloudNode.STATE_ACTIVE) visibleIds.add(item.node.id);
             moveSelection.keySet().retainAll(visibleIds);
             if (moveSelection.isEmpty()) moveAccount=NO_MOVE_ACCOUNT;
         }
-        boolean selectable=false;
-        for (AccountNode item : items) if (item.node.type == CloudNode.TYPE_FILE
-                && item.node.state == CloudNode.STATE_ACTIVE) { selectable=true; break; }
-        addSectionTitle(title, action, !selectingFiles && selectable);
+        addSectionTitle(title, action);
         if (!items.isEmpty()) {
             for (AccountNode item : items) addFileRow(item);
         } else if (!polygonCloud()) {
@@ -853,7 +843,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             addCloudState(searching ? cloudText("Ничего не найдено", "No results")
                     : cloudText("Здесь пока нет файлов", "No files here yet"), null, null);
         }
-        updateMoveToolbar();
     }
 
     private boolean polygonCloud() { return getResourceProvider() == PolygonDesign.PROVIDER; }
@@ -868,40 +857,34 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         return control;
     }
 
-    private void createMoveToolbar(LinearLayout page) {
-        moveToolbar=new LinearLayout(context);
-        moveToolbar.setGravity(Gravity.CENTER_VERTICAL);
-        moveToolbar.setPadding(AndroidUtilities.dp(12),0,AndroidUtilities.dp(12),0);
-        if (polygonCloud()) moveToolbar.setBackgroundColor(PolygonDesign.PINNED);
-        moveCount=label("",15,true);
-        moveCount.setTextColor(visualTheme.textPrimary);
-        moveToolbar.addView(moveCount,new LinearLayout.LayoutParams(0,-2,1));
-        moveAction=moveControl("Перенести");
-        moveCancel=moveControl("Отмена");
-        if (polygonCloud()) moveAction.setBackground(PolygonDesign.floatingButton(false));
-        moveToolbar.addView(moveAction,new LinearLayout.LayoutParams(-2,-2));
-        moveToolbar.addView(moveCancel,new LinearLayout.LayoutParams(-2,-2));
-        moveAction.setOnClickListener(v -> pickBatchDestination());
-        moveCancel.setOnClickListener(v -> { clearMoveSelection(); renderBody(); });
-        moveToolbar.setVisibility(View.GONE);
-        page.addView(moveToolbar,new LinearLayout.LayoutParams(-1,-2));
-    }
-
     private void clearMoveSelection() {
         moveSelectionGeneration++;
-        selectingFiles=false;
         moveAccount=NO_MOVE_ACCOUNT;
         moveSelection.clear();
     }
 
-    private void updateMoveToolbar() {
-        if (moveToolbar == null) return;
-        moveToolbar.setVisibility(selectingFiles ? View.VISIBLE : View.GONE);
-        if (addButton != null) addButton.setVisibility(selectingFiles ? View.GONE : View.VISIBLE);
-        moveCount.setText(movingFiles ? "Перенос…" : "Выбрано: "+moveSelection.size());
-        moveAction.setEnabled(!movingFiles && !moveSelection.isEmpty());
-        moveAction.setAlpha(moveAction.isEnabled() ? 1f : .45f);
-        moveCancel.setEnabled(!movingFiles);
+    private boolean toggleMoveSelection(View row, AccountNode item) {
+        if (movingFiles) return true;
+        TelePremiumCloudManager manager = TelePremiumCloudManager.getInstance(item.account);
+        CloudNode file = manager.findNodeById(item.node.id);
+        if (file == null || file.type != CloudNode.TYPE_FILE || file.state != CloudNode.STATE_ACTIVE
+                || !manager.isVisible(file) || !TelePremiumCloudAccessGate.canExposeNode(context, file)) return true;
+        if (moveAccount != NO_MOVE_ACCOUNT && moveAccount != item.account) {
+            setSyncText(cloudText("Выбери файлы одного аккаунта", "Select files from one account"), false);
+            return true;
+        }
+        if (moveSelection.containsKey(file.id)) {
+            moveSelection.remove(file.id);
+            if (moveSelection.isEmpty()) moveAccount = NO_MOVE_ACCOUNT;
+            row.setSelected(false);
+        } else {
+            moveAccount = item.account;
+            moveSelection.put(file.id, file.parentId);
+            row.setSelected(true);
+        }
+        moveSelectionGeneration++;
+        TelePremiumCloudSecuritySession.touch(context);
+        return true;
     }
 
     private void pickBatchDestination() {
@@ -921,7 +904,7 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
                 }
             }
             movingFiles=true;
-            renderBody();
+            setSyncText(cloudText("Перенос…", "Moving…"),true);
             manager.moveFiles(request,id,(count,error)->{
                 if (error==null && count>0) VaultRekeyJob.kick(account,null);
                 movingFiles=false;
@@ -1052,7 +1035,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         card.addView(more, new LinearLayout.LayoutParams(AndroidUtilities.dp(26), AndroidUtilities.dp(56)));
         card.setOnClickListener(v -> openNode(item));
         card.setOnLongClickListener(v -> { showNodeMenu(item); return true; });
-        card.setOnDragListener((v, event) -> handleFolderDrop(card, item, event));
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = 0; lp.height = AndroidUtilities.dp(72);
         lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
@@ -1090,10 +1072,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
     }
 
     private void addSectionTitle(String title, String action) {
-        addSectionTitle(title, action, false);
-    }
-
-    private void addSectionTitle(String title, String action, boolean canSelect) {
         boolean polygon = polygonCloud();
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1105,10 +1083,6 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(heading,new LinearLayout.LayoutParams(0,AndroidUtilities.dp(48),1));
         if (action != null) addHeadingAction(row, action, () -> { clearMoveSelection(); activeCategory=null; renderBody(); });
-        if (canSelect) addHeadingAction(row, cloudText("Выбрать", "Select"), () -> {
-            selectingFiles = true;
-            renderBody();
-        });
         body.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
 
@@ -1122,19 +1096,24 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         row.addView(chip, params);
     }
 
-    private void addCloudFileRow(ViewGroup target, View row) {
+    private void addCloudFileRow(View row) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(polygonCloud() ? 62 : 66));
         if (polygonCloud()) params.bottomMargin = AndroidUtilities.dp(4);
-        target.addView(row, params);
+        body.addView(row, params);
     }
 
     private void addFileRow(AccountNode item) {
-        addFileRow(item, body);
-    }
-
-    private void addFileRow(AccountNode item, ViewGroup target) {
         CloudNode node=item.node;
-        LinearLayout row=new LinearLayout(context); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(AndroidUtilities.dp(4),AndroidUtilities.dp(7),AndroidUtilities.dp(4),AndroidUtilities.dp(7)); if (polygonCloud()) row.setBackground(PolygonDesign.row(PolygonDesign.SURFACE, 11)); else row.setBackgroundColor(visualTheme.surfaceElevated);
+        LinearLayout row=new LinearLayout(context); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(AndroidUtilities.dp(4),AndroidUtilities.dp(7),AndroidUtilities.dp(4),AndroidUtilities.dp(7));
+        boolean polygon = polygonCloud();
+        int background = polygon ? PolygonDesign.SURFACE : visualTheme.surfaceElevated;
+        // A translucent blue wash over the existing surface preserves legibility.
+        int highlighted = Theme.blendOver(background, 0x243b8cf5);
+        StateListDrawable backgrounds = new StateListDrawable();
+        backgrounds.addState(new int[]{android.R.attr.state_selected}, polygon ? PolygonDesign.row(highlighted, 11) : roundRect(highlighted, 0));
+        backgrounds.addState(new int[0], polygon ? PolygonDesign.row(background, 11) : roundRect(background, 0));
+        row.setBackground(backgrounds);
+        row.setSelected(node.type == CloudNode.TYPE_FILE && moveAccount == item.account && moveSelection.containsKey(node.id));
         ImageView icon;
         if(CloudImageNames.isImage(node))icon=new org.telegram.ui.Components.TelePremiumCloudThumbnailView(context,item.account,node,fileIcon(node),visualTheme.searchBackground);
         else{icon=new ImageView(context);icon.setImageResource(node.type==CloudNode.TYPE_FOLDER?R.drawable.tp_cloud_folder:fileIcon(node));icon.setPadding(AndroidUtilities.dp(12),AndroidUtilities.dp(12),AndroidUtilities.dp(12),AndroidUtilities.dp(12));icon.setBackground(roundRect(visualTheme.searchBackground,10));}
@@ -1143,72 +1122,17 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         TextView name=label(node.name,16,true);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);TextView detail=label(node.type==CloudNode.TYPE_FOLDER?org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_108", org.telegram.messenger.R.string.TP_L10N_108):(node.isMultipart()?humanSize(node.size)+" · "+org.telegram.messenger.telepremium.TPStrings.format("TP_CLOUD_PARTS_FMT", org.telegram.messenger.R.string.TP_CLOUD_PARTS_FMT, node.partCount()):humanSize(node.size)),13,false);detail.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));labels.addView(name);labels.addView(detail);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         BackupImageView ownerAvatar = accountAvatar(item.account, 32);
         row.addView(ownerAvatar, new LinearLayout.LayoutParams(AndroidUtilities.dp(32),AndroidUtilities.dp(32)));
-        if (selectingFiles) {
-            if (node.type == CloudNode.TYPE_FILE && node.state == CloudNode.STATE_ACTIVE) {
-                android.widget.CheckBox checked = new android.widget.CheckBox(context);
-                checked.setButtonTintList(android.content.res.ColorStateList.valueOf(visualTheme.fab));
-                checked.setContentDescription("Выбрать: " + node.name);
-                checked.setChecked(moveAccount == item.account && moveSelection.containsKey(node.id));
-                checked.setEnabled(!movingFiles);
-                row.addView(checked, new LinearLayout.LayoutParams(AndroidUtilities.dp(48), AndroidUtilities.dp(50)));
-                checked.setOnClickListener(v -> {
-                    if (movingFiles) return;
-                    if (checked.isChecked()) {
-                        if (moveAccount != NO_MOVE_ACCOUNT && moveAccount != item.account) {
-                            checked.setChecked(false);
-                            setSyncText("За один перенос можно выбрать файлы только одного аккаунта",false);
-                            return;
-                        }
-                        moveAccount = item.account;
-                        moveSelection.put(node.id, node.parentId);
-                    } else {
-                        moveSelection.remove(node.id);
-                        if (moveSelection.isEmpty()) moveAccount = NO_MOVE_ACCOUNT;
-                    }
-                    TelePremiumCloudSecuritySession.touch(context);
-                    updateMoveToolbar();
-                });
-                row.setOnClickListener(v -> { if (checked.isEnabled()) checked.performClick(); });
-            }
-            addCloudFileRow(target,row);
-            return;
+        TextView more=label("⋮",26,false);
+        more.setGravity(Gravity.CENTER);
+        more.setContentDescription(cloudText("Действия с файлом", "File actions"));
+        more.setOnClickListener(v -> showNodeMenu(item));
+        row.addView(more,new LinearLayout.LayoutParams(AndroidUtilities.dp(42),AndroidUtilities.dp(50)));
+        row.setOnClickListener(v -> { if (!movingFiles && moveSelection.isEmpty()) openNode(item); });
+        if (node.type == CloudNode.TYPE_FILE && node.state == CloudNode.STATE_ACTIVE) {
+            row.setOnLongClickListener(v -> toggleMoveSelection(v, item));
         }
-        TextView more=label("⋮",26,false);more.setGravity(Gravity.CENTER);more.setOnClickListener(v->showNodeMenu(item));row.addView(more,new LinearLayout.LayoutParams(AndroidUtilities.dp(42),AndroidUtilities.dp(50)));
-        row.setOnClickListener(v->openNode(item));
-        if(node.type==CloudNode.TYPE_FILE) row.setOnLongClickListener(v->startFileDrag(v,item));
-        addCloudFileRow(target,row);
+        addCloudFileRow(row);
     }
-
-    private boolean startFileDrag(View view, AccountNode item) {
-        ClipData data=ClipData.newPlainText("telepremium-cloud-file",item.node.id);
-        View.DragShadowBuilder shadow=new View.DragShadowBuilder(view);
-        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.N)view.startDragAndDrop(data,shadow,item,0);else view.startDrag(data,shadow,item,0);
-        return true;
-    }
-
-    private boolean handleFolderDrop(View card,AccountNode folder,DragEvent event) {
-        if(!(event.getLocalState() instanceof AccountNode))return false;
-        AccountNode source=(AccountNode)event.getLocalState();
-        switch(event.getAction()){
-            case DragEvent.ACTION_DRAG_STARTED:
-                return source.node.type==CloudNode.TYPE_FILE;
-            case DragEvent.ACTION_DRAG_ENTERED:
-                card.setAlpha(0.65f); return true;
-            case DragEvent.ACTION_DRAG_EXITED:
-                card.setAlpha(1f); return true;
-            case DragEvent.ACTION_DROP:
-                card.setAlpha(1f);
-                if(TelePremiumCloudManager.getInstance(folder.account).view().isClosedLock(folder.node)){setSyncText("Папка закрыта: сначала откройте её",false);return true;}
-                if(source.account!=folder.account){setSyncText(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_109", org.telegram.messenger.R.string.TP_L10N_109),false);return true;}
-                TelePremiumCloudManager.getInstance(source.account).move(source.node,folder.node.id,e->{finishMutation(e,org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_110", org.telegram.messenger.R.string.TP_L10N_110));if(e==null)VaultRekeyJob.kick(source.account,null);});
-                return true;
-            case DragEvent.ACTION_DRAG_ENDED:
-                card.setAlpha(1f); return true;
-        }
-        return true;
-    }
-
-
 
     private List<AccountNode> previewSiblings(){
         String query=search==null?"":search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
@@ -1339,6 +1263,21 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
             return;
         }
         if(node.type==CloudNode.TYPE_FILE){
+            if (movingFiles) return;
+            if (!moveSelection.isEmpty()) {
+                final int count = moveSelection.size();
+                final int generation = moveSelectionGeneration;
+                cloudSheet().setItems(
+                        new CharSequence[]{cloudText("Переместить", "Move") + " (" + count + ")",
+                                cloudText("Снять выделение", "Clear selection")},
+                        new int[]{R.drawable.tp_cloud_folder, R.drawable.tp_ic_close},
+                        (dialog, index) -> {
+                            if (generation != moveSelectionGeneration || movingFiles) return;
+                            if (index == 0) pickBatchDestination();
+                            else { clearMoveSelection(); renderBody(); }
+                        }).create().show();
+                return;
+            }
             cloudSheet().setTitle(node.name).setItems(
                     new CharSequence[]{org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_117", org.telegram.messenger.R.string.TP_L10N_117),org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_121", org.telegram.messenger.R.string.TP_L10N_121),org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_122", org.telegram.messenger.R.string.TP_L10N_122),org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_123", org.telegram.messenger.R.string.TP_L10N_123),node.favorite?org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_124", org.telegram.messenger.R.string.TP_L10N_124):org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_125", org.telegram.messenger.R.string.TP_L10N_125),org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_126", org.telegram.messenger.R.string.TP_L10N_126)},
                     new int[]{R.drawable.tp_cloud_download,R.drawable.tp_cloud_download,R.drawable.tp_cloud_folder,R.drawable.tp_cloud_rename,R.drawable.tp_cloud_favorite,R.drawable.tp_cloud_trash},
