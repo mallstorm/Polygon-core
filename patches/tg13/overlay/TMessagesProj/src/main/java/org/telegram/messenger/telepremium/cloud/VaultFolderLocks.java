@@ -34,7 +34,7 @@ public final class VaultFolderLocks {
         prefs().edit().putLong("auto_lock_ms", ms).apply();
         VaultFolderSession.shared().setMaxTtlMs(ms);
     }
-    public static boolean secureScreen() { return prefs().getBoolean("secure_screen", true); }
+    public static boolean secureScreen() { return prefs().getBoolean("secure_screen", false); }
     public static void setSecureScreen(boolean on) { prefs().edit().putBoolean("secure_screen", on).apply(); }
     public static boolean hideLockedNames() { return prefs().getBoolean("hide_names", false); }
     public static void setHideLockedNames(boolean on) { prefs().edit().putBoolean("hide_names", on).apply(); }

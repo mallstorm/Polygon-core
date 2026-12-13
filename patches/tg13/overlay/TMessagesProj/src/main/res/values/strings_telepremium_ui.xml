@@ -47,7 +47,7 @@
     <string name="TP_L10N_043" formatted="false">"Soft · 24 dp"</string>
     <string name="TP_L10N_044" formatted="false">"Selected"</string>
     <string name="TP_L10N_045" formatted="false">"Interface scale: "</string>
-    <string name="TP_L10N_046" formatted="false">"TelePremium\nMore than a messenger"</string>
+    <string name="TP_L10N_046" formatted="false">"Polygon Core\nMore than a messenger"</string>
     <string name="TP_L10N_047" formatted="false">"Tools"</string>
     <string name="TP_L10N_048" formatted="false">"Multi-account"</string>
     <string name="TP_L10N_049" formatted="false">"Up to 10 accounts and quick switching"</string>
@@ -69,7 +69,7 @@
     <string name="TP_L10N_065" formatted="false">"Now "</string>
     <string name="TP_L10N_066" formatted="false">"Service"</string>
     <string name="TP_L10N_067" formatted="false">"Updates and diagnostics"</string>
-    <string name="TP_L10N_068" formatted="false">"Own TelePremium releases, report and logs, trash auto-clean"</string>
+    <string name="TP_L10N_068" formatted="false">"Own Polygon Core releases, report and logs, trash auto-clean"</string>
     <string name="TP_L10N_069" formatted="false">"Cloud"</string>
     <string name="TP_L10N_070" formatted="false">"Search files and folders"</string>
     <string name="TP_L10N_071" formatted="false">"Add"</string>
@@ -289,7 +289,7 @@
     <string name="TP_L10N_285" formatted="false">"Confirm with a fingerprint or biometrics"</string>
     <string name="TP_L10N_286" formatted="false">"No unlock method is set up"</string>
     <string name="TP_L10N_287" formatted="false">"Use biometrics"</string>
-    <string name="TP_L10N_288" formatted="false">"Open TelePremium Cloud"</string>
+    <string name="TP_L10N_288" formatted="false">Open Polygon Cloud</string>
     <string name="TP_L10N_289" formatted="false">"Confirm your identity"</string>
     <string name="TP_L10N_290" formatted="false">"Section: "</string>
     <string name="TP_L10N_291" formatted="false">"Unlock cancelled"</string>
@@ -323,7 +323,7 @@
     <string name="TP_L10N_319" formatted="false">"Device · "</string>
     <string name="TP_L10N_320" formatted="false">" files"</string>
     <string name="TP_L10N_321" formatted="false">"No access to the media library: "</string>
-    <string name="TP_L10N_322" formatted="false">"TelePremium Cloud · loading metadata…"</string>
+    <string name="TP_L10N_322" formatted="false">Polygon Cloud · loading metadata…</string>
     <string name="TP_L10N_323" formatted="false">"Cloud · "</string>
     <string name="TP_L10N_324" formatted="false">" media files"</string>
     <string name="TP_L10N_325" formatted="false">"Cloud: "</string>
@@ -379,11 +379,11 @@
     <string name="TP_L10N_375" formatted="false">"Unavailable"</string>
     <string name="TP_L10N_376" formatted="false">"Connection active"</string>
     <string name="TP_L10N_377" formatted="false">"Not set"</string>
-    <string name="TP_L10N_378" formatted="false">"The client\'s own capabilities. Local features work inside TelePremium without subscription purchase screens."</string>
+    <string name="TP_L10N_378" formatted="false">"The client\'s own capabilities. Local features work inside Polygon Core without subscription purchase screens."</string>
     <string name="TP_L10N_379" formatted="false">"Name and profile color"</string>
-    <string name="TP_L10N_380" formatted="false">"Color, profile background and background emoji are stored locally and shown only inside TelePremium."</string>
+    <string name="TP_L10N_380" formatted="false">"Color, profile background and background emoji are stored locally and shown only inside Polygon Core."</string>
     <string name="TP_L10N_381" formatted="false">"Local emoji status"</string>
-    <string name="TP_L10N_382" formatted="false">"The chosen status is stored locally in TelePremium and is not sent as a server subscription feature."</string>
+    <string name="TP_L10N_382" formatted="false">"The chosen status is stored locally in Polygon Core and is not sent as a server subscription feature."</string>
     <string name="TP_L10N_383" formatted="false">"Double-tap reaction"</string>
     <string name="TP_L10N_384" formatted="false">"The standard or custom emoji reaction is chosen locally for this client."</string>
     <string name="TP_L10N_385" formatted="false">"Stories"</string>
@@ -398,7 +398,7 @@
     <string name="TP_L10N_394" formatted="false">"Message translation and whole-chat translation mode without a local Premium lock."</string>
     <string name="TP_L10N_395" formatted="false">"Voice transcription"</string>
     <string name="TP_L10N_396" formatted="false">"Local voice-to-text via the system Speech Recognizer on Android 13+."</string>
-    <string name="TP_L10N_397" formatted="false">"TelePremium settings"</string>
+    <string name="TP_L10N_397" formatted="false">"Polygon Core settings"</string>
     <string name="TP_L10N_398" formatted="false">"Accounts, network, files, interface scale and appearance."</string>
     <string name="TP_L10N_399" formatted="false">"Draw a pattern"</string>
     <string name="TP_L10N_400" formatted="false">"Connect at least 4 dots. Then repeat the drawing."</string>
@@ -519,7 +519,7 @@
     <string name="TP_L10N_515" formatted="false">"After "</string>
     <string name="TP_L10N_516" formatted="false">" days after deletion"</string>
     <string name="TP_L10N_517" formatted="false">"owner/repo or https://…/telepremium-update.json"</string>
-    <string name="TP_L10N_518" formatted="false">"A public GitHub repository with TelePremium releases (APK + telepremium-update.json) or a direct HTTPS link to the manifest. A private repository is not reachable without a token."</string>
+    <string name="TP_L10N_518" formatted="false">"A public GitHub repository with Polygon Core releases (APK + telepremium-update.json) or a direct HTTPS link to the manifest. A private repository is not reachable without a token."</string>
     <string name="TP_L10N_519" formatted="false">"Checking for updates…"</string>
     <string name="TP_L10N_520" formatted="false">"Could not check: "</string>
     <string name="TP_L10N_521" formatted="false">"You have the latest version"</string>
@@ -529,7 +529,7 @@
     <string name="TP_L10N_525" formatted="false">" days"</string>
     <string name="TP_L10N_526" formatted="false">"Preparing the report…"</string>
     <string name="TP_L10N_527" formatted="false">"Could not build the report: "</string>
-    <string name="TP_L10N_528" formatted="false">"TelePremium update available"</string>
+    <string name="TP_L10N_528" formatted="false">"Polygon Core update available"</string>
     <string name="TP_L10N_529" formatted="false">"Version "</string>
     <string name="TP_L10N_530" formatted="false">".\nThe APK is verified by SHA-256 and signature before installation."</string>
     <string name="TP_L10N_531" formatted="false">"Download"</string>
@@ -622,7 +622,7 @@
     <string name="TP_NET_ADD" formatted="false">"Add"</string>
     <string name="TP_C_SHOW_TG_PREMIUM" formatted="false">"Telegram Premium block in Settings"</string>
     <string name="TP_C_SHOW_TG_PREMIUM_SUB" formatted="false">"Premium, Stars, Business and gifts rows"</string>
-    <string name="TP_C_PLAYER_CARD" formatted="false">"TelePremium player card in the shade"</string>
+    <string name="TP_C_PLAYER_CARD" formatted="false">"Polygon Core player card in the shade"</string>
     <string name="TP_C_PLAYER_CARD_SUB" formatted="false">"Own card with logo, seek bar and centered buttons instead of the system one"</string>
     <string name="TP_NET_TV" formatted="false">"TV"</string>
     <string name="TP_YT_ADD" formatted="false">"Channel"</string>
@@ -685,15 +685,15 @@
     <string name="TP_MEDIA_PARTIAL">Some clouds are unavailable</string>
     <string name="TP_ShellTitle">Interface</string>
     <string name="TP_ShellRow">App interface</string>
-    <string name="TP_ShellExplain">All three interfaces run on the same Telegram 13.1.1 engine: the same accounts, messages, Cloud Vault, settings and themes. Only the shell changes.</string>
-    <string name="TP_ShellClassic">Classic Telegram 11.x</string>
+    <string name="TP_ShellExplain">All three interfaces share the same accounts, messages, cloud, settings and themes. Only the layout changes.</string>
+    <string name="TP_ShellClassic">Classic interface 11.x</string>
     <string name="TP_ShellClassicInfo">Side menu, chat list without bottom tabs, classic settings</string>
-    <string name="TP_ShellModern">Modern Telegram 13.1.1</string>
+    <string name="TP_ShellModern">Modern interface 13.x</string>
     <string name="TP_ShellModernInfo">Bottom navigation, new profile and settings</string>
     <string name="TP_ShellClassicShort">Classic 11.x</string>
     <string name="TP_ShellModernShort">Modern 13.x</string>
-    <string name="TP_ShellFooter">TelePremium · Telegram 13.1.1</string>
-    <string name="TP_FullSettings">Full Telegram settings</string>
+    <string name="TP_ShellFooter">Polygon Core</string>
+    <string name="TP_FullSettings">All settings</string>
     <string name="TP_ShellPolygon">Polygon Design</string>
     <string name="TP_ShellPolygonShort">Polygon</string>
     <string name="TP_ShellPolygonInfo">Polygon Core layout. Your accounts, chats and Cloud stay the same.</string>

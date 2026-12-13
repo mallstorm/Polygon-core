@@ -1062,7 +1062,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             final String version = String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi);
             return org.telegram.messenger.telepremium.TelePremiumShell.isPolygon() ? PolygonDesign.BRAND + " " + version
-                    : formatString(R.string.TelegramVersion, version);
+                    : "Polygon Core " + version;
         } catch (Exception e) {
             FileLog.e(e);
         }

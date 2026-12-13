@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="polygon_start_background">#101923</color>
+    <style name="Theme.Polygon.Start.Base" parent="Theme.TMessages.Start">
+        <item name="android:colorBackground">@color/polygon_start_background</item>
+        <item name="android:statusBarColor">@color/polygon_start_background</item>
+        <item name="android:navigationBarColor">@color/polygon_start_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Theme.Polygon.Start" parent="Theme.Polygon.Start.Base">
+        <item name="android:windowBackground">@drawable/polygon_start_background</item>
+    </style>
+</resources>

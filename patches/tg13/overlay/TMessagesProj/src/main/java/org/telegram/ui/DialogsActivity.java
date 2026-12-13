@@ -3680,14 +3680,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     actionBar.setSubtitleColor(PolygonDesign.SECONDARY);
                 } else if (classicDrawerAction != null && searchString == null) {
                     setClassicDrawerButton(actionBar);
-                    actionBar.setTitle(getString(R.string.AppName), statusDrawable);
+                    actionBar.setTitle(PolygonDesign.BRAND, statusDrawable);
                 } else {
-                    logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
-                    logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
-                    logoDrawable.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                    SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                    ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    actionBar.setTitle(ssb, statusDrawable);
+                    actionBar.setTitle(PolygonDesign.BRAND, statusDrawable);
                 }
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }

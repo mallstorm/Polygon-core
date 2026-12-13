@@ -336,17 +336,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         telegramLogoView = new ImageView(context);
-        telegramLogoView.setContentDescription(polygonBrand ? org.telegram.ui.PolygonDesign.BRAND : getString(R.string.AppName));
+        telegramLogoView.setContentDescription(org.telegram.ui.PolygonDesign.BRAND);
         telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        if (polygonBrand) {
-            telegramLogoView.setImageDrawable(new PolygonWordmark(context));
-        } else {
-            telegramLogoView.setImageResource(R.drawable.telegram_logo_2);
-        }
-        if (!polygonBrand) telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
+        telegramLogoView.setImageDrawable(new PolygonWordmark(context));
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
-        addView(telegramLogoView, LayoutHelper.createFrame(polygonBrand ? 134 : 90, 22));
+        addView(telegramLogoView, LayoutHelper.createFrame(134, 22));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;
@@ -1163,7 +1158,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         if (subtitleOverlayContainer != null) {
             subtitleOverlayContainer.updateColors();
         }
-        if (!polygonBrand) telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         AndroidUtilities.forEachViews(recyclerListView, view -> {
             StoryCell cell = (StoryCell) view;
             cell.invalidate();

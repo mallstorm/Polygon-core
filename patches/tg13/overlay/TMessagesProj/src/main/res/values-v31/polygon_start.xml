@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Polygon.Start" parent="Theme.Polygon.Start.Base">
+        <item name="android:windowBackground">@color/polygon_start_background</item>
+        <item name="android:windowSplashScreenBackground">@color/polygon_start_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/polygon_start_mark</item>
+    </style>
+</resources>

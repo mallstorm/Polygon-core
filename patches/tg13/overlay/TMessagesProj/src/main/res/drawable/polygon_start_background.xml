@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/polygon_start_background" />
+    <item android:width="212dp" android:height="212dp" android:gravity="center"
+        android:drawable="@drawable/polygon_start_mark" />
+</layer-list>

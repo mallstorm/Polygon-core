@@ -319,11 +319,17 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
         position = Math.max(0, Math.min(entries.size() - 1, getIntent().getIntExtra("position", 0)));
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        boolean analyzer = entries.get(position).readOnly != null;
-        if (analyzer
-                ? org.telegram.messenger.telepremium.aicenter.CenterIndex.settings().optBoolean("secure", false)
-                : TelePremiumCloudSecurityStore.isProtectionEnabled(this) || folderProtected())
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // Match Cloud and Analyzer preferences, not whether the user set a PIN.
+        // The pager preloads adjacent photos, so protect the whole window when any page
+        // needs capture protection; changing flags after a swipe would be too late.
+        boolean protectFolder = VaultFolderLocks.secureScreen();
+        boolean protectAnalyzer = org.telegram.messenger.telepremium.aicenter.CenterIndex.settings().optBoolean("secure", false);
+        for (Entry entry : entries) {
+            if (entry.readOnly != null ? protectAnalyzer : protectFolder && folderProtected(entry)) {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                break;
+            }
+        }
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
 
         root = new FrameLayout(this);
@@ -441,8 +447,8 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
         main.post(lockCheck);
     }
 
-    private boolean folderProtected() {
-        try { Entry e = entries.get(position); return TelePremiumCloudManager.getInstance(e.account).isProtected(e.node); }
+    private boolean folderProtected(Entry e) {
+        try { return TelePremiumCloudManager.getInstance(e.account).isProtected(e.node); }
         catch (Throwable ignored) { return false; }
     }
 
