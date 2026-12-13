@@ -760,6 +760,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         // TelePremium entry points (Telegram 13 has no side drawer any more).
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(polygon ? (org.telegram.messenger.telepremium.TPStrings.isRussian() ? "Инструменты Polygon" : "Polygon tools") : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsSection", org.telegram.messenger.R.string.TP_SettingsSection)));
+        items.add(SettingCell.Factory.of(TP_ITEM_AI_CHAT, 0xFF14B8A6, 0xFF0E8F84,
+                R.drawable.tp_ic_ai, PolygonAiChatActivity.title(), PolygonAiChatActivity.description()));
         items.add(SettingCell.Factory.of(TP_ITEM_CENTER, 0xFF14B8A6, 0xFF0E8F84, R.drawable.tp_ic_tune, polygon ? PolygonDesign.centerTitle() : org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenter", org.telegram.messenger.R.string.TP_SettingsCenter), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCenterInfo", org.telegram.messenger.R.string.TP_SettingsCenterInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_CLOUD, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.tp_ic_cloud, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloud", org.telegram.messenger.R.string.TP_SettingsCloud), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsCloudInfo", org.telegram.messenger.R.string.TP_SettingsCloudInfo)));
         items.add(SettingCell.Factory.of(TP_ITEM_MEDIA, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.tp_ic_music, org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMedia", org.telegram.messenger.R.string.TP_SettingsMedia), org.telegram.messenger.telepremium.TPStrings.get("TP_SettingsMediaInfo", org.telegram.messenger.R.string.TP_SettingsMediaInfo)));
@@ -847,6 +849,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private static final int TP_ITEM_MEDIA = 9003;
     private static final int TP_ITEM_APPEARANCE = 9004;
     private static final int TP_ITEM_MODE = 9005;
+    private static final int TP_ITEM_AI_CHAT = 9006;
     private static final int TP_ITEM_POLYGON_PROFILE = 9019;
 
     private boolean onTelePremiumClick(UItem item) {
@@ -854,6 +857,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return false;
         }
         switch (item.id) {
+            case TP_ITEM_AI_CHAT:
+                presentSettingFragment(new PolygonAiChatActivity());
+                return true;
             case TP_ITEM_CENTER:
                 presentSettingFragment(new TelePremiumCenterActivity());
                 return true;

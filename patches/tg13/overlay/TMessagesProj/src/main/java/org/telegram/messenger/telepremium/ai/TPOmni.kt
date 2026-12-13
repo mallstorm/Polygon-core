@@ -27,6 +27,11 @@ import com.omnichat.app.providers.ProviderCatalog
 import com.omnichat.app.security.KeyVault
 import com.omnichat.app.security.SubscriptionProxyVault
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.telegram.messenger.ApplicationLoader
@@ -433,6 +438,118 @@ object TPOmni {
             runHistory(c, system.orEmpty(), history)
         } finally {
             temporary.forEach { runCatching { it.delete() } }
+        }
+    }
+
+    class ChatInput(val role: String, val text: String, val attachmentsJson: String)
+
+    interface ChatCallback {
+        fun onText(text: String)
+        fun onResult(text: String, file: File?, error: String?)
+    }
+
+    private fun chatType(c: TPAiStore.Connection): String = when (c.providerId) {
+        TPAiProvider.OPENROUTER_ACCOUNT -> ProviderCatalog.OPENROUTER_ID
+        TPAiProvider.POLZA_ACCOUNT -> AccountProviderCatalog.POLZA_ID
+        else -> c.providerId.orEmpty()
+    }
+
+    @JvmStatic
+    fun chatSupportsModel(c: TPAiStore.Connection, model: String, image: Boolean): Boolean {
+        if (model.isBlank()) return false
+        val type = chatType(c)
+        val source = repository.sourceFromProviderType(type)
+        return if (image) {
+            ModelCapabilities.canExecuteImageGeneration(type, model) ||
+                source == SubscriptionProxyStore.ACCOUNT_CHATGPT &&
+                ModelCapabilities.canChat(type, model)
+        } else ModelCapabilities.canChat(type, model)
+    }
+
+    @JvmStatic
+    fun startChat(
+        c: TPAiStore.Connection, model: String, chatId: Long,
+        items: List<ChatInput>, image: Boolean, callback: ChatCallback
+    ): Job = CoroutineScope(Dispatchers.Main).launch {
+        var resultFile: File? = null
+        try {
+            require(chatSupportsModel(c, model, image)) { "unsupported" }
+            var lastUpdate = 0L
+            val history = items.map {
+                MessageEntity(chatId = chatId, role = it.role, content = it.text, model = model,
+                    attachmentsJson = it.attachmentsJson)
+            }
+            val type = chatType(c)
+            val provider = entity(c, "You are the assistant in Polygon Core. Reply in the user's language.")
+                .copy(model = model, providerType = type,
+                    protocol = if (c.protocol == TPAiProvider.CHAT) ApiGateway.CHAT else c.protocol.orEmpty())
+            val source = repository.sourceFromProviderType(type)
+            suspend fun execute(chosen: ProviderEntity, token: String): String {
+                if (!image) {
+                    val keyHeader = if (c.authType == AUTH) "" else when (c.authType) {
+                        TPAiProvider.AUTH_API_KEY -> "api-key"
+                        TPAiProvider.AUTH_X_API_KEY -> "x-api-key"
+                        else -> ""
+                    }
+                    return api.streamWithLegacyAuth(chosen, token, history, onText = { partial ->
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastUpdate >= 80) {
+                            lastUpdate = now
+                            withContext(Dispatchers.Main) { callback.onText(partial) }
+                        }
+                    }, legacyKeyHeader = keyHeader)
+                }
+                val prompt = items.last().text
+                val (bytes, caption) = when {
+                    type == "yandex" -> api.generateImage(chosen, token, prompt) to ""
+                    source == SubscriptionProxyStore.ACCOUNT_GEMINI -> {
+                        val response = api.generateSubscriptionProxyGeminiImage(chosen, token, history.takeLast(1))
+                        (response.images.firstOrNull()?.bytes ?: throw ApiFailure("Нет изображения")) to response.text
+                    }
+                    source == SubscriptionProxyStore.ACCOUNT_CHATGPT -> {
+                        val response = api.generateOpenAiResponsesImage(chosen, token, prompt)
+                        response.bytes to response.revisedPrompt
+                    }
+                    else -> throw ApiFailure("Генерация изображений недоступна")
+                }
+                withContext(Dispatchers.IO) {
+                    require(bytes.size in 12..20_000_000)
+                    val png = bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+                        bytes[2] == 0x4e.toByte() && bytes[3] == 0x47.toByte()
+                    val jpg = bytes[0] == 0xff.toByte() && bytes[1] == 0xd8.toByte()
+                    val webp = bytes.copyOfRange(0, 4).decodeToString() == "RIFF" &&
+                        bytes.copyOfRange(8, 12).decodeToString() == "WEBP"
+                    val suffix = when { png -> ".png"; jpg -> ".jpg"; webp -> ".webp"; else -> throw ApiFailure("Неподдерживаемое изображение") }
+                    val dir = File(context.filesDir, "attachments/polygon-chat")
+                    check(dir.isDirectory || dir.mkdirs())
+                    val file = File.createTempFile("image_", suffix, dir)
+                    resultFile = file
+                    file.writeBytes(bytes)
+                }
+                return caption
+            }
+            val text = withContext(Dispatchers.IO) {
+                if (source != null) repository.executeAuthenticated(source) { auth ->
+                    execute(provider.copy(baseUrl = auth.baseUrl, authScope = auth.accountScope), auth.accessToken)
+                } else if (type == ProviderCatalog.OPENAI_CODEX_ID) {
+                    val account = codexRepository.currentCredentials() ?: throw ApiFailure("Войдите в Codex")
+                    execute(provider.copy(authScope = account.accountId), account.accessToken)
+                } else {
+                    val key = keyFor(c)
+                    if (key.isBlank() && c.authType != TPAiProvider.AUTH_NONE)
+                        throw ApiFailure("Нет ключа подключения")
+                    execute(provider, key)
+                }
+            }
+            callback.onResult(text, resultFile, null)
+        } catch (e: CancellationException) {
+            resultFile?.delete()
+            throw e
+        } catch (e: Exception) {
+            resultFile?.delete()
+            // Server error bodies can echo document text or credentials: never store or display them.
+            val code = Regex("""\bHTTP\s+([45][0-9]{2})\b""").find(e.message.orEmpty())?.groupValues?.get(1)
+            callback.onResult("", null, code ?: "")
         }
     }
 

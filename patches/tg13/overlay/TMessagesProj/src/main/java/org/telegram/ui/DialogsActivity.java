@@ -2867,6 +2867,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final ActionBarMenuSubItem[] polygonCategoryItems = new ActionBarMenuSubItem[4];
     private static final int POLYGON_FILTER = 24200;
     private static final int POLYGON_CATEGORY_FIRST = 24201;
+    private static final int POLYGON_AI_MENU = 24206, POLYGON_AI_CHAT = 24207, POLYGON_AI_ANALYZER = 24208;
     private int polygonCategory;
 
     public boolean isPolygonHome() {
@@ -3393,6 +3394,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         searchItem.setVisibility(classicHome() || isPolygonHome() ? View.VISIBLE : View.GONE);
         if (isPolygonHome()) {
+            ActionBarMenuItem ai = menu.addItem(POLYGON_AI_MENU, R.drawable.tp_ic_ai);
+            ai.setContentDescription("AI");
+            ai.addSubItem(POLYGON_AI_CHAT, R.drawable.tp_ic_chat, PolygonAiChatActivity.title());
+            ai.addSubItem(POLYGON_AI_ANALYZER, R.drawable.tp_aic_analyst,
+                    org.telegram.messenger.telepremium.aicenter.CenterRoutes.BRAND);
             polygonFilterItem = menu.addItem(POLYGON_FILTER, R.drawable.tp_aic_filter);
             int[] icons = { R.drawable.msg_message, R.drawable.msg_contact, R.drawable.msg_groups, R.drawable.msg_channel };
             for (int c = 0; c < polygonCategoryItems.length; c++) {
@@ -4030,6 +4036,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
+                if (isPolygonHome() && (id == POLYGON_AI_CHAT || id == POLYGON_AI_ANALYZER)) {
+                    presentFragment(id == POLYGON_AI_CHAT ? new PolygonAiChatActivity() : new TelePremiumAnalyzerActivity());
+                    return;
+                }
                 if (isPolygonHome() && id >= POLYGON_CATEGORY_FIRST && id < POLYGON_CATEGORY_FIRST + 4) {
                     selectPolygonCategory(id - POLYGON_CATEGORY_FIRST);
                     return;

@@ -271,6 +271,8 @@ public final class TelePremiumClassicDrawer extends FrameLayout implements Notif
         }));
         items.add(new Item(TPStrings.get("TP_SettingsCenter", R.string.TP_SettingsCenter), R.drawable.tp_ic_tune,
                 () -> host.presentFragment(new TelePremiumCenterActivity())));
+        items.add(new Item(PolygonAiChatActivity.title(), R.drawable.tp_ic_chat,
+                () -> host.presentFragment(new PolygonAiChatActivity())));
         items.add(new Item(org.telegram.messenger.telepremium.aicenter.CenterRoutes.BRAND, R.drawable.tp_ic_ai,
                 () -> host.presentFragment(new TelePremiumAnalyzerActivity())));
     }

@@ -3098,6 +3098,15 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     summary.addView(note);
     body.addView(summary, ui.cardParams());
     android.widget.HorizontalScrollView exports = ui.chipRow();
+    ui.addChip(exports, ui.chip(tr("Discuss in AI Chat", "Обсудить в AI-чате"), false, v -> {
+      StringBuilder draft = new StringBuilder(tr("Help me discuss the following report:", "Помоги разобрать этот отчёт:"));
+      for (CenterReports.Claim claim : r.claims) {
+        if (draft.length() >= 12000) break;
+        String line = CenterReports.clean(claim.text);
+        if (!line.isEmpty()) draft.append("\n- ").append(CenterReports.excerpt(line, 900));
+      }
+      presentFragment(new PolygonAiChatActivity(draft.toString()));
+    }));
     ui.addChip(exports, ui.chip(t("export"), true, v -> exportReport(false, false)));
     ui.addChip(exports, ui.chip(t("preview"), false, v -> exportReport(false, true)));
     ui.addChip(exports, ui.chip(t("saveCloud"), false, v -> exportReport(true, false)));

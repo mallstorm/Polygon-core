@@ -1151,7 +1151,13 @@ class ApiGateway(private val context: Context) {
 
     suspend fun stream(provider: ProviderEntity, key: String, history: List<MessageEntity>,
                        onText: suspend (String) -> Unit,
-                       onUsage: suspend (UsageSnapshot) -> Unit = {}): String = withContext(Dispatchers.IO) {
+                       onUsage: suspend (UsageSnapshot) -> Unit = {}): String =
+        streamWithLegacyAuth(provider, key, history, onText, onUsage)
+
+    suspend fun streamWithLegacyAuth(provider: ProviderEntity, key: String, history: List<MessageEntity>,
+                       onText: suspend (String) -> Unit,
+                       onUsage: suspend (UsageSnapshot) -> Unit = {},
+                       legacyKeyHeader: String = ""): String = withContext(Dispatchers.IO) {
         if (isExperimentalChatGpt(provider.providerType)) {
             return@withContext streamChatGptWeb(provider, key, history, onText, onUsage)
         }
@@ -1204,7 +1210,14 @@ class ApiGateway(private val context: Context) {
                 .newBuilder().addQueryParameter("alt", "sse").build()
             else -> endpoint(provider.baseUrl, protocol, "api", "chat")
         }
-        val req = request(url, key, protocol, provider.providerType, provider.authScope, providerSessionId(provider, history)).header("Accept", if (protocol == OLLAMA) "application/x-ndjson" else "text/event-stream")
+        val req = request(url, key, protocol, provider.providerType, provider.authScope, providerSessionId(provider, history))
+            .apply {
+                if (protocol == CHAT && legacyKeyHeader in setOf("api-key", "x-api-key")) {
+                    removeHeader("Authorization")
+                    header(legacyKeyHeader, key)
+                }
+            }
+            .header("Accept", if (protocol == OLLAMA) "application/x-ndjson" else "text/event-stream")
             .post(json.toString().toRequestBody(jsonType)).build()
         val output = StringBuilder()
         var done = false
