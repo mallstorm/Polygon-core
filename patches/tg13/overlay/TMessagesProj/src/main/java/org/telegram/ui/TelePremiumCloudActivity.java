@@ -931,19 +931,30 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         addSectionTitle(org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_096", org.telegram.messenger.R.string.TP_L10N_096), null);
         GridLayout grid = new GridLayout(context);
         grid.setColumnCount(3);
+        boolean catalogReady = !polygonCloud() || anyCatalogReady();
+        java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+        if (catalogReady) {
+            List<Integer> accounts = selectedAccount >= 0 ? Collections.singletonList(selectedAccount) : activatedAccounts();
+            for (int account : accounts) {
+                TelePremiumCloudManager.getInstance(account)
+                        .categoryCounts(node -> node.type == CloudNode.TYPE_FOLDER
+                                || TelePremiumCloudAccessGate.canExposeNode(context, node))
+                        .forEach((kind, count) -> counts.merge(kind, count, Integer::sum));
+            }
+        }
         body.addView(grid, new LinearLayout.LayoutParams(-1, -2));
-        addCategory(grid, "images", R.drawable.tp_cloud_photo, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_097", org.telegram.messenger.R.string.TP_L10N_097), 0xffdceeff);
-        addCategory(grid, "video", R.drawable.tp_cloud_video, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_098", org.telegram.messenger.R.string.TP_L10N_098), 0xffffdede);
-        addCategory(grid, "documents", R.drawable.tp_cloud_document, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_099", org.telegram.messenger.R.string.TP_L10N_099), 0xffffedc8);
-        addCategory(grid, "audio", R.drawable.tp_cloud_audio, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_100", org.telegram.messenger.R.string.TP_L10N_100), 0xffdff4ed);
-        addCategory(grid, "archives", R.drawable.tp_cloud_archive, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_101", org.telegram.messenger.R.string.TP_L10N_101), 0xffeadcff);
-        addCategory(grid, "apk", R.drawable.tp_cloud_apk, "APK", 0xffdff0ff);
-        addCategory(grid, "favorites", R.drawable.tp_cloud_favorite, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_102", org.telegram.messenger.R.string.TP_L10N_102), 0xffffecd5);
-        addCategory(grid, "trash", R.drawable.tp_cloud_trash, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_103", org.telegram.messenger.R.string.TP_L10N_103), 0xffeceff2);
-        addCategory(grid, "all", R.drawable.tp_cloud_all_files, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_104", org.telegram.messenger.R.string.TP_L10N_104), 0xffdff0ff);
+        addCategory(grid, catalogReady, counts, "images", R.drawable.tp_cloud_photo, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_097", org.telegram.messenger.R.string.TP_L10N_097), 0xffdceeff);
+        addCategory(grid, catalogReady, counts, "video", R.drawable.tp_cloud_video, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_098", org.telegram.messenger.R.string.TP_L10N_098), 0xffffdede);
+        addCategory(grid, catalogReady, counts, "documents", R.drawable.tp_cloud_document, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_099", org.telegram.messenger.R.string.TP_L10N_099), 0xffffedc8);
+        addCategory(grid, catalogReady, counts, "audio", R.drawable.tp_cloud_audio, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_100", org.telegram.messenger.R.string.TP_L10N_100), 0xffdff4ed);
+        addCategory(grid, catalogReady, counts, "archives", R.drawable.tp_cloud_archive, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_101", org.telegram.messenger.R.string.TP_L10N_101), 0xffeadcff);
+        addCategory(grid, catalogReady, counts, "apk", R.drawable.tp_cloud_apk, "APK", 0xffdff0ff);
+        addCategory(grid, catalogReady, counts, "favorites", R.drawable.tp_cloud_favorite, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_102", org.telegram.messenger.R.string.TP_L10N_102), 0xffffecd5);
+        addCategory(grid, catalogReady, counts, "trash", R.drawable.tp_cloud_trash, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_103", org.telegram.messenger.R.string.TP_L10N_103), 0xffeceff2);
+        addCategory(grid, catalogReady, counts, "all", R.drawable.tp_cloud_all_files, org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_104", org.telegram.messenger.R.string.TP_L10N_104), 0xffdff0ff);
     }
 
-    private void addCategory(GridLayout grid, String kind, int icon, String title, int bg) {
+    private void addCategory(GridLayout grid, boolean catalogReady, java.util.Map<String, Integer> counts, String kind, int icon, String title, int bg) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -956,9 +967,8 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         TextView name = label(title, 13, true); name.setSingleLine(true);
         boolean protectedCategory = TelePremiumCloudSecurityStore.requiresCategoryUnlock(context, kind);
         // A missing catalog is not zero items. A protected category never exposes its count here.
-        boolean catalogReady = !polygonCloud() || anyCatalogReady();
         TextView value = label(protectedCategory ? org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_105", R.string.TP_L10N_105)
-                : catalogReady ? compactCount(collectCategoryNodes(kind).size()) : "—", 12, false); value.setSingleLine(true); value.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+                : catalogReady ? compactCount(counts.getOrDefault(kind, 0)) : "—", 12, false); value.setSingleLine(true); value.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         text.addView(name); text.addView(value); card.addView(text, new LinearLayout.LayoutParams(0,-2,1));
         card.setOnClickListener(v -> TelePremiumCloudAccessGate.openCategory(this, selectedAccount, kind, () -> { clearMoveSelection(); activeCategory = kind; renderBody(); }));
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width=0; lp.height=AndroidUtilities.dp(polygonCloud() ? 64 : 72); lp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1,1f); lp.setMargins(AndroidUtilities.dp(3),AndroidUtilities.dp(4),AndroidUtilities.dp(3),AndroidUtilities.dp(4));
@@ -1565,13 +1575,11 @@ public class TelePremiumCloudActivity extends BaseFragment implements Notificati
         out.sort((a, b) -> Long.compare(b.node.modifiedAt, a.node.modifiedAt));
         return out;
     }
-    private List<AccountNode> collectCategoryNodes(String kind){ArrayList<AccountNode> out=new ArrayList<>();List<Integer> accounts=selectedAccount>=0?Collections.singletonList(selectedAccount):activatedAccounts();for(int a:accounts){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(a);List<CloudNode> nodes="all".equals(kind)?m.allFiles():"trash".equals(kind)?m.publicTrashItems():"favorites".equals(kind)?m.favorites():m.category(kind);for(CloudNode n:nodes)if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));}return out;}
+    private List<AccountNode> collectCategoryNodes(String kind){ArrayList<AccountNode> out=new ArrayList<>();List<Integer> accounts=selectedAccount>=0?Collections.singletonList(selectedAccount):activatedAccounts();for(int a:accounts){TelePremiumCloudManager m=TelePremiumCloudManager.getInstance(a);List<CloudNode> nodes=m.category(kind);for(CloudNode n:nodes)if(n.type==CloudNode.TYPE_FOLDER||TelePremiumCloudAccessGate.canExposeNode(context,n))out.add(new AccountNode(a,n));}return out;}
     private BackupImageView accountAvatar(int account,int size){TLRPC.User user=UserConfig.getInstance(account).getCurrentUser();BackupImageView avatar=new BackupImageView(context);avatar.setRoundRadius(AndroidUtilities.dp(Math.max(7,size/5)));avatar.getImageReceiver().setCurrentAccount(account);AvatarDrawable placeholder=new AvatarDrawable();if(user!=null){placeholder.setInfo(user);avatar.setForUserOrChat(user,placeholder);}else{placeholder.setInfo(account,org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_002", org.telegram.messenger.R.string.TP_L10N_002)+(account+1),null);avatar.setImageDrawable(placeholder);}avatar.setContentDescription(accountName(account));return avatar;}
     private List<Integer> activatedAccounts(){ArrayList<Integer> out=new ArrayList<>();for(int a=0;a<UserConfig.MAX_ACCOUNT_COUNT;a++)if(UserConfig.getInstance(a).isClientActivated())out.add(a);return out;}
     private String accountName(int account){TLRPC.User u=UserConfig.getInstance(account).getCurrentUser();return u==null?org.telegram.messenger.telepremium.TPStrings.get("TP_L10N_002", org.telegram.messenger.R.string.TP_L10N_002)+(account+1):UserObject.getFirstName(u);}
     private String accountInitial(int account){String n=accountName(account);return n.isEmpty()?"●":n.substring(0,1).toUpperCase();}
-    private int count(List<AccountNode> list,String kind){int n=0;for(AccountNode i:list)if(matches(i.node,kind))n++;return n;}
-    private boolean matches(CloudNode n,String kind){if(n.type!=CloudNode.TYPE_FILE)return false;String x=n.name==null?"":n.name.toLowerCase();String m=n.mimeType==null?"":n.mimeType;return "images".equals(kind)&&m.startsWith("image/")||"video".equals(kind)&&m.startsWith("video/")||"archives".equals(kind)&&(x.endsWith(".zip")||x.endsWith(".rar")||x.endsWith(".7z"))||"documents".equals(kind)&&(m.startsWith("text/")||x.endsWith(".pdf")||x.endsWith(".doc")||x.endsWith(".docx")||x.endsWith(".xls")||x.endsWith(".xlsx"));}
     private String categoryTitle(String kind){return TelePremiumCloudFormat.categoryTitle(kind);}
     private int fileIcon(CloudNode n){String name=n.name==null?"":n.name.toLowerCase();String m=n.mimeType==null?"":n.mimeType.toLowerCase();if(m.startsWith("image/"))return R.drawable.tp_cloud_photo;if(m.startsWith("video/"))return R.drawable.tp_cloud_video;if(m.startsWith("audio/"))return R.drawable.tp_cloud_audio;if(name.endsWith(".apk"))return R.drawable.tp_cloud_apk;if(name.endsWith(".zip")||name.endsWith(".rar")||name.endsWith(".7z")||name.endsWith(".tar")||name.endsWith(".gz"))return R.drawable.tp_cloud_archive;return R.drawable.tp_cloud_document;}
     private TextView label(String text,int size,boolean bold){TextView v=new TextView(context);v.setText(text);v.setTextSize(size);v.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));v.setTypeface(Typeface.DEFAULT,bold?Typeface.BOLD:Typeface.NORMAL);return v;}

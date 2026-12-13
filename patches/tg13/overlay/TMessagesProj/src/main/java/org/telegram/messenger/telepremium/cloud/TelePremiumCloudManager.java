@@ -270,21 +270,11 @@ public final class TelePremiumCloudManager {
         return new ArrayList<>(view().filter(out));
     }
 
-    public List<CloudNode> publicTrashItems() {
-        return view().filterPublic(trashItems());
-    }
+    public List<CloudNode> publicTrashItems() { return category("trash"); }
 
-    public List<CloudNode> favorites() {
-        if(snapshot==null) return Collections.emptyList();
-        ArrayList<CloudNode> out=new ArrayList<>(); for(CloudNode n:snapshot.nodes) if(n.favorite && n.state==CloudNode.STATE_ACTIVE) out.add(n); return new ArrayList<>(view().filterPublic(out));
-    }
+    public List<CloudNode> favorites() { return category("favorites"); }
 
-    public List<CloudNode> allFiles() {
-        if(snapshot==null) return Collections.emptyList();
-        ArrayList<CloudNode> out=new ArrayList<>();
-        for(CloudNode n:snapshot.nodes) if(n.type==CloudNode.TYPE_FILE && n.state==CloudNode.STATE_ACTIVE) out.add(n);
-        return new ArrayList<>(view().filterPublic(out));
-    }
+    public List<CloudNode> allFiles() { return category("all"); }
 
     public int countFiles(String folderId) {
         if(snapshot==null || folderId==null) return 0;
@@ -313,11 +303,17 @@ public final class TelePremiumCloudManager {
     }
 
     public List<CloudNode> category(String kind) {
-        if(snapshot==null)return Collections.emptyList(); ArrayList<CloudNode> out=new ArrayList<>();
-        for(CloudNode n:snapshot.nodes){if(n.type!=CloudNode.TYPE_FILE||n.state!=CloudNode.STATE_ACTIVE)continue; String x=(n.name==null?"":n.name).toLowerCase(); String m=n.mimeType==null?"":n.mimeType;
-            boolean hit=("images".equals(kind)&&CloudImageNames.isImage(n)) || ("video".equals(kind)&&m.startsWith("video/")) || ("audio".equals(kind)&&m.startsWith("audio/")) || ("apk".equals(kind)&&x.endsWith(".apk")) || ("archives".equals(kind)&&(x.endsWith(".zip")||x.endsWith(".rar")||x.endsWith(".7z")||x.endsWith(".tar")||x.endsWith(".gz")||x.endsWith(".tgz")||x.endsWith(".bz2")||x.endsWith(".xz"))) || ("documents".equals(kind)&&(m.startsWith("text/")||x.endsWith(".pdf")||x.endsWith(".doc")||x.endsWith(".docx")||x.endsWith(".xls")||x.endsWith(".xlsx")||x.endsWith(".ppt")||x.endsWith(".pptx")||x.endsWith(".epub")||x.endsWith(".rtf")));
-            if(hit)out.add(n);}
-        return new ArrayList<>(view().filterPublic(out));
+        CloudSnapshot current = snapshot;
+        if (current == null) return Collections.emptyList();
+        return CloudCategoryCatalog.select(current.nodes,
+                org.telegram.messenger.telepremium.cloud.vault.VaultVisibility.view(current.nodes), kind);
+    }
+
+    public java.util.Map<String, Integer> categoryCounts(java.util.function.Predicate<CloudNode> permitted) {
+        CloudSnapshot current = snapshot;
+        if (current == null) return Collections.emptyMap();
+        return CloudCategoryCatalog.count(current.nodes,
+                org.telegram.messenger.telepremium.cloud.vault.VaultVisibility.view(current.nodes), permitted);
     }
 
     public int payloadReferenceCount(CloudNode node) {

@@ -40,6 +40,8 @@ SOURCES = [
     "cloud/CloudFileHasher.java",
     "cloud/CloudNode.java",
     "cloud/CloudBatchMove.java",
+    "cloud/CloudCategoryCatalog.java",
+    "cloud/CloudImageNames.java",
     "cloud/CloudSnapshot.java",
     "cloud/CloudConflictResolver.java",
     "cloud/CloudIntegrityChecker.java",

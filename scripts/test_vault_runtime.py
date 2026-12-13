@@ -253,7 +253,7 @@ def run():
             p = src / name
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(content, encoding="utf-8")
-        names = ["CloudBatchMove", "CloudImageNames", "TelePremiumCloudResetState", "CloudNode", "CloudSnapshot", "CloudConflictResolver", "CloudIntegrityChecker", "CloudRecoveryEngine", "TelePremiumCloudManager", "TelegramCloudMetadataStore"]
+        names = ["CloudBatchMove", "CloudCategoryCatalog", "CloudImageNames", "TelePremiumCloudResetState", "CloudNode", "CloudSnapshot", "CloudConflictResolver", "CloudIntegrityChecker", "CloudRecoveryEngine", "TelePremiumCloudManager", "TelegramCloudMetadataStore"]
         sources = [PROD / ("org/telegram/messenger/telepremium/cloud/" + n + ".java") for n in names]
         sources += [PROD / ("org/telegram/messenger/telepremium/cloud/vault/" + n + ".java") for n in ["TelePremiumVaultCrypto", "TelePremiumVaultIndexStore", "VaultFolderLock", "VaultFolderSession", "VaultLockTree", "VaultVisibility"]]
         sources += sorted((ROOT / "scripts/tests/stubs").rglob("*.java"))
