@@ -333,7 +333,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
           dialog
               .getWindow()
               .setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
-          if (CenterIndex.settings().optBoolean("secure", true))
+          if (CenterIndex.settings().optBoolean("secure", false))
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
         return dialog;
@@ -656,7 +656,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
 
   private void applySecure() {
     if (getParentActivity() != null) {
-      if (CenterIndex.settings().optBoolean("secure", true))
+      if (CenterIndex.settings().optBoolean("secure", false))
         getParentActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
       else getParentActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
@@ -895,7 +895,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
       hint.setPadding(dp(18), dp(10), dp(18), dp(2));
       body.addView(hint);
     }
-    if (flow && !(tab == CenterRoutes.ANALYST && TelePremiumShell.isPolygon())) body.addView(scopeBar());
+    if (flow && !(tab == CenterRoutes.ANALYST && !authorReport)) body.addView(scopeBar());
     switch (tab) {
       case 0:
         sources();
@@ -1884,13 +1884,13 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     if (tab == 1 && screen != 1) report = summaryReport;
     else if (tab == 6 && screen != 6) report = analystReport;
     drilldown = tab == 6 ? drilldown : null;
-    authorReport = tab == 6 && authorReport;
+    authorReport = false;
     show(tab);
   }
 
   /** "Аналитик": a conversation. The answer is above, the input is docked at the bottom. */
   private void analyst() {
-    if (TelePremiumShell.isPolygon() && !authorReport) {
+    if (!authorReport) {
       if (agentReportDetails && report != null) {
         body.addView(ui.chip(tr("Back to chat", "Назад в чат"), false, v -> {
           agentReportDetails = false;
@@ -1902,42 +1902,11 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
       renderAgentChat();
       return;
     }
-    if (!authorReport) reportKind = 0;
-    if (report == null) {
-      LinearLayout empty =
-          ui.empty(
-              R.drawable.tp_aic_analyst,
-              tr("Ask about your groups", "Спросите про ваши группы"),
-              tr(
-                  "Ask any question. The analyst answers only from the selected sources and shows the messages that prove each point.",
-                  "Задайте любой вопрос. Аналитик отвечает только по выбранным источникам и показывает сообщения, подтверждающие каждый пункт."));
-      body.addView(empty);
-      String[] examples =
-          org.telegram.messenger.telepremium.TPStrings.isRussian()
-              ? new String[] {
-                "Какие решения приняты?",
-                "Кто о чём спорил?",
-                "Какие вопросы остались без ответа?",
-                "Что обещали сделать и к какому сроку?"
-              }
-              : new String[] {
-                "Which decisions were made?",
-                "Who argued about what?",
-                "Which questions stayed unanswered?",
-                "What was promised and by when?"
-              };
-      LinearLayout list = new LinearLayout(getParentActivity());
-      list.setOrientation(LinearLayout.VERTICAL);
-      for (String example : examples) {
-        TextView row = ui.chip(example, false, v -> {
-          draft = example;
-          show(6);
-        });
-        row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        list.addView(row, margins(-1, -2, 16, 4, 16, 4));
-      }
-      body.addView(list);
-    }
+    body.addView(ui.chip(tr("Back to chat", "Назад в чат"), false, v -> {
+      authorReport = false;
+      drilldown = null;
+      showAgentLatest();
+    }), margins(-2, -2, 12, 8, 8, 4));
     reportSection(true);
     buildDock();
   }
@@ -1947,7 +1916,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     View line = new View(getParentActivity());
     line.setBackgroundColor(ui.line());
     dock.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(0.5f))));
-    final boolean agent = TelePremiumShell.isPolygon() && !authorReport;
+    final boolean agent = !authorReport;
     if (!agent) {
       android.widget.HorizontalScrollView options = ui.chipRow();
       options.getChildAt(0).setPadding(dp(10), dp(8), dp(10), dp(2));
@@ -1989,6 +1958,17 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
       ui.addChip(options, ui.chip(tr("History", "История"), false, v -> history()));
       dock.addView(options);
     }
+    if (agent) {
+      CenterData.Source source = agentSource();
+      String scope = source == null ? tr("No source selected", "Источник не выбран")
+          : source.title + (agentAuthor != 0 ? " · " + selectedAuthorLabel(source) : "")
+              + (!agentVideoKey.isEmpty() ? " · " + tr("Video attached", "Видео прикреплено") : "");
+      TextView context = ui.text(scope, 12, ui.sub(), false);
+      context.setSingleLine(true);
+      context.setEllipsize(android.text.TextUtils.TruncateAt.END);
+      context.setOnClickListener(v -> showAgentContext());
+      dock.addView(context, margins(-1, -2, 14, 6, 14, 0));
+    }
     LinearLayout inputRow = new LinearLayout(getParentActivity());
     inputRow.setGravity(Gravity.BOTTOM);
     inputRow.setPadding(dp(10), dp(4), dp(10), dp(10));
@@ -2003,6 +1983,14 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
 
           public void afterTextChanged(android.text.Editable e) {}
         });
+    if (agent) {
+      TextView options = ui.text("⋯", 24, ui.accent(), true);
+      options.setGravity(Gravity.CENTER);
+      options.setContentDescription(tr("Chat context", "Источник, автор и видео"));
+      options.setBackground(ui.ripple(ui.shape(ui.card(), 12, 0, 0), 12));
+      options.setOnClickListener(v -> showAgentContext());
+      inputRow.addView(options, margins(dp(42), dp(46), 0, 0, 6, 0));
+    }
     inputRow.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
     FrameLayout send = ui.badge(reportRunning ? R.drawable.tp_aic_close : R.drawable.tp_aic_send, ui.onAccent(), 46, 22);
     send.setBackground(ui.shape(reportRunning ? ui.bad() : ui.accent(), 23, 0, 0));
@@ -2098,7 +2086,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     dialogBuilder().setTitle(tr("Group or channel", "Группа или канал")).setItems(labels, (d, w) -> {
       CenterData.Source picked = groups.get(w);
       if (!agentGroup(picked)) return;
-      clearAgent();
+      // Before the first source was chosen, turns contain no source data.
+      if (!agentSourceKey.isEmpty()) clearAgent();
       agentSourceKey = picked.key();
       agentSourceOwner = picked.owner;
       agentAuthor = 0;
@@ -2233,38 +2222,40 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     analyst();
   }
 
-  private void renderAgentChat() {
-    CenterData.Source source = agentSource();
-    android.widget.HorizontalScrollView context = ui.chipRow();
-    ui.addChip(context, ui.chip(source == null ? tr("+ Source", "+ Источник") : source.title,
-        source != null, v -> chooseAgentSource()));
-    if (source != null) {
-      ui.addChip(context, ui.chip(selectedAuthorLabel(source), agentAuthor != 0, v -> chooseAgentAuthor()));
-      ui.addChip(context, ui.chip(agentVideoKey.isEmpty() ? tr("+ Video", "+ Видео")
-          : tr("Video attached", "Видео прикреплено"), !agentVideoKey.isEmpty(), v -> chooseAgentVideo()));
-      if (!agentVideoKey.isEmpty())
-        ui.addChip(context, ui.chip(tr("Detach", "Снять"), false, v -> {
-          agentVideoKey = ""; show(CenterRoutes.ANALYST);
-        }));
+  private void showAgentContext() {
+    List<String> names = new ArrayList<>();
+    List<Runnable> actions = new ArrayList<>();
+    names.add(tr("Choose group or channel", "Выбрать группу или канал")); actions.add(this::chooseAgentSource);
+    if (agentSource() != null) {
+      names.add(tr("Choose author", "Выбрать автора")); actions.add(this::chooseAgentAuthor);
+      names.add(tr("Attach video", "Прикрепить видео")); actions.add(this::chooseAgentVideo);
+      if (!agentVideoKey.isEmpty()) {
+        names.add(tr("Detach video", "Открепить видео"));
+        actions.add(() -> { agentVideoKey = ""; showAgentLatest(); });
+      }
     }
-    body.addView(context, margins(-1, -2, 8, 8, 8, 4));
+    dialogBuilder().setTitle(tr("Chat context", "Контекст чата")).setItems(
+        names.toArray(new String[0]), (d, which) -> actions.get(which).run()).show();
+  }
+
+  private void renderAgentChat() {
     if (agentTurns.isEmpty()) {
       body.addView(ui.empty(R.drawable.tp_aic_analyst, tr("Chat with Analyzer", "Чат с аналитиком"),
-          tr("Choose a group once, then ask in your own words. Answers use only the selected source.",
-              "Выберите группу или канал, дальше просто задавайте вопросы. Ответы строятся только по этому источнику.")));
-      String[] examples = org.telegram.messenger.telepremium.TPStrings.isRussian()
-          ? new String[] {"Что произошло вчера?", "Статистика за неделю", "Расшифруй последнее видео"}
-          : new String[] {"What happened yesterday?", "Statistics for the last week", "Transcribe the latest video"};
-      for (String example : examples)
-        body.addView(ui.chip(example, false, v -> { draft = example; show(CenterRoutes.ANALYST); }),
-            margins(-2, -2, 16, 3, 10, 4));
+          tr("Choose a group or channel using ⋯, then ask in your own words.",
+              "Выберите группу или канал через ⋯ и задайте вопрос своими словами.")));
     }
     for (AgentTurn turn : agentTurns) {
       if (!turn.question.isEmpty()) {
         LinearLayout user = ui.card(12, 10);
+        user.setBackground(ui.shape(Theme.blendOver(getThemedColor(Theme.key_windowBackgroundWhite), TelePremiumCenterUi.alpha(ui.accent(), 28)), 16, ui.line(), 1));
         user.addView(ui.text(tr("You", "Вы"), 11, ui.accent(), true));
-        user.addView(ui.text(turn.question, 15, ui.text(), false));
-        body.addView(user, margins(-1, -2, 44, 8, 12, 4));
+        TextView question = ui.text(turn.question, 15, ui.text(), false);
+        question.setTextIsSelectable(true);
+        question.setMaxWidth(Math.max(dp(120), AndroidUtilities.displaySize.x - dp(100)));
+        user.addView(question);
+        LinearLayout.LayoutParams bubble = margins(-2, -2, 44, 8, 12, 4);
+        bubble.gravity = Gravity.END;
+        body.addView(user, bubble);
       }
       LinearLayout answer = ui.card(14, 12);
       answer.addView(ui.text(CenterRoutes.BRAND, 11, ui.accent(), true));
@@ -2306,43 +2297,47 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void submitAgent(String question) {
+    final AgentTurn previous = agentTurns.isEmpty() ? null : agentTurns.get(agentTurns.size() - 1);
+    final AgentTurn turn = new AgentTurn(question);
+    appendAgentTurn(turn);
     CenterData.Source source = agentSource();
     if (source == null) {
-      draft = question;
-      agentNotice(tr("Choose a group or channel first; I will not search other sources.", "Сначала укажите группу или канал. Другие источники я не возьму."));
+      turn.answer = tr("Choose a group or channel in ⋯. I won't search other sources.",
+          "Выберите группу или канал в меню ⋯. Другие источники не используются.");
+      showAgentLatest();
       return;
     }
     final CenterAgentIntent intent = CenterAgentIntent.parse(question, System.currentTimeMillis(), TimeZone.getDefault());
     if (agentPinLoading) {
-      draft = question;
-      agentNotice(tr("Loading the pinned author…", "Загружаю закреплённого автора…"));
+      turn.answer = tr("The pinned author is still loading. Send again in a moment.",
+          "Закреплённый автор ещё загружается. Через секунду отправьте вопрос снова.");
+      showAgentLatest();
       return;
     }
     final boolean samePeriod = !intent.explicitPeriod && agentDateTo > agentDateFrom
-        && !agentTurns.isEmpty();
+        && previous != null;
     final long from = samePeriod ? agentDateFrom : intent.startMillis;
     final long to = samePeriod ? agentDateTo : intent.endExclusiveMillis;
     if (intent.endExclusiveMillis <= intent.startMillis || to <= from) {
-      agentNotice(tr("The dates are not valid. Use a valid YYYY-MM-DD or period.", "Проверьте даты: укажите корректный период или дату ГГГГ-ММ-ДД."));
+      turn.answer = tr("The dates are not valid. Use a valid YYYY-MM-DD or period.",
+          "Проверьте даты: укажите корректный период или дату ГГГГ-ММ-ДД.");
+      showAgentLatest();
       return;
     }
     final String videoKey = agentVideoKey;
     final long author = agentAuthor;
     final CenterData.Scope scope = agentScope(source, author, from, to);
-    final AgentTurn turn = new AgentTurn(question);
-    final AgentTurn previous = agentTurns.isEmpty() ? null : agentTurns.get(agentTurns.size() - 1);
-    agentDateFrom = from;
-    agentDateTo = to;
     String lowered = question.toLowerCase(Locale.ROOT);
     if (author == 0 && (lowered.contains("по автору") || lowered.contains("by this author")
         || lowered.contains("закрепленн") || lowered.contains("закреплённ") || lowered.contains("pinned author"))) {
-      draft = question;
-      agentNotice(tr("Pin the author first. I won't replace that request with a whole-group report.",
-          "Сначала закрепите автора. Отчёт по всей группе вместо него не запущу."));
+      turn.answer = tr("Pin the author using ⋯. I won't replace the request with a whole-group report.",
+          "Закрепите автора через ⋯. Отчёт по всей группе вместо него не запущу.");
+      showAgentLatest();
       return;
     }
+    agentDateFrom = from;
+    agentDateTo = to;
     turn.answer = tr("Checking the selected source…", "Проверяю выбранный источник…");
-    appendAgentTurn(turn);
     showAgentLatest();
     final CenterReportRequest token = new CenterReportRequest(uiVersion, CenterIndex.generation());
     activeReportRequest = token;
@@ -3892,19 +3887,43 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
               outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + dp(14), dp(14));
             }
           });
-      boolean hasPreview = !m.frameTimes.isEmpty() || m.pages > 0;
-      frame.addView(preview, new FrameLayout.LayoutParams(-1, dp(grid ? 130 : 72)));
-      if (!hasPreview) {
-        ImageView symbol = ui.icon(kindIcon(m.kind), ui.sub(), 30);
-        frame.addView(symbol, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
-      } else {
+      frame.setBackgroundColor(TelePremiumCenterUi.alpha(ui.sub(), 30));
+      final ImageView symbol = ui.icon(kindIcon(m.kind), ui.sub(), 30);
+      frame.addView(symbol, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+      final boolean isPhoto = PolygonCenterMediaPreview.photo(m);
+      final boolean canPlay = PolygonCenterMediaPreview.playable(m);
+      final int previewHeight = dp(grid ? 130 : 72);
+      if (grid) {
+        org.telegram.ui.Components.BackupImageView poster =
+            new org.telegram.ui.Components.BackupImageView(getParentActivity());
+        poster.setRoundRadius(dp(12));
+        frame.addView(poster, new FrameLayout.LayoutParams(-1, previewHeight));
+        PolygonCenterMediaPreview.bindPoster(poster, preview, m,
+            () -> foreground && unlocked && version == uiVersion);
+      }
+      preview.setBackgroundColor(Color.TRANSPARENT);
+      frame.addView(preview, new FrameLayout.LayoutParams(-1, previewHeight));
+      if (!m.frameTimes.isEmpty() || m.pages > 0) {
         CenterThumbnails.load(
             m,
             m.frameTimes.isEmpty() ? 0 : m.frameTimes.get(0),
             m.pages > 0 ? 1 : 0,
             b -> {
-              if (version == uiVersion && b != null) preview.setImageBitmap(b);
+              if (foreground && unlocked && version == uiVersion && b != null) preview.setImageBitmap(b);
             });
+      }
+      if (canPlay) {
+        ImageView play = ui.icon(R.drawable.tp_aic_play, Color.WHITE, 24);
+        play.setContentDescription(tr("Play", "Воспроизвести"));
+        play.setBackground(ui.shape(0xB01B2330, 24, 0, 0));
+        play.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        play.setPadding(dp(10), dp(10), dp(10), dp(10));
+        play.setOnClickListener(v -> playAt(m, 0));
+        frame.addView(play, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
+        preview.setOnClickListener(v -> playAt(m, 0));
+      } else if (isPhoto) {
+        preview.setContentDescription(tr("View photo", "Открыть фотографию"));
+        preview.setOnClickListener(v -> openMediaPhoto(m, list));
       }
       final FrameLayout mark = new FrameLayout(getParentActivity());
       final ImageView tick = ui.icon(R.drawable.tp_aic_check, 0xffffffff, 16);
@@ -3919,6 +3938,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
             show(screen);
           };
       mark.setOnClickListener(v -> toggle.run());
+      preview.setOnLongClickListener(v -> { toggle.run(); return true; });
       card.addView(frame, new LinearLayout.LayoutParams(-1, -2));
       LinearLayout meta = new LinearLayout(getParentActivity());
       meta.setOrientation(LinearLayout.VERTICAL);
@@ -4541,6 +4561,15 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
             if (mediaDialog != null) mediaDialog.dismiss();
           });
     }
+    if (PolygonCenterMediaPreview.photo(m) || PolygonCenterMediaPreview.playable(m)) {
+      TextView viewMedia = label(PolygonCenterMediaPreview.photo(m)
+          ? tr("View photo", "Открыть фотографию") : tr("Play", "Воспроизвести"), 16);
+      viewMedia.setOnClickListener(v -> {
+        if (PolygonCenterMediaPreview.photo(m)) openMediaPhoto(m, Collections.singletonList(m));
+        else playAt(m, 0);
+      });
+      content.addView(viewMedia);
+    }
     List<CenterTranscript.Segment> segments = CenterTranscript.parse(m.transcript, m.duration);
     for (int n = transcriptPage * 40;
         n < Math.min(segments.size(), (transcriptPage + 1) * 40);
@@ -4702,6 +4731,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
           v -> {
             dialog.dismiss();
             drilldown = Collections.singletonList(m);
+            authorReport = true;
             query = t("chapterQuery");
             reportKind = 0;
             show(6);
@@ -4713,7 +4743,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
         .getWindow()
         .setLayout(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-    if (CenterIndex.settings().optBoolean("secure", true))
+    if (CenterIndex.settings().optBoolean("secure", false))
       dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   }
 
@@ -4807,22 +4837,42 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     }
   }
 
+  private void openMediaPhoto(CenterData.Message m, List<CenterData.Message> gallery) {
+    final android.app.Activity host = getParentActivity();
+    final long epoch = CenterIndex.generation();
+    final int account = UserConfig.selectedAccount;
+    if (host == null || !unlocked || !foreground) return;
+    if (!PolygonCenterMediaPreview.allowed(m, epoch)) {
+      toast(tr("Photo unavailable", "Изображение недоступно"));
+      return;
+    }
+    List<TelePremiumCloudGalleryActivity.Entry> entries = new ArrayList<>();
+    int selected = -1;
+    for (CenterData.Message photo : gallery) {
+      // The photo viewer may page only within the selected account and source.
+      if (photo.account != m.account || photo.owner != m.owner || !photo.source.equals(m.source)
+          || !PolygonCenterMediaPreview.photo(photo)) continue;
+      if (photo.qualified().equals(m.qualified())) selected = entries.size();
+      entries.add(new TelePremiumCloudGalleryActivity.Entry(photo.sourceTitle,
+          cancel -> PolygonCenterMediaPreview.photoBitmap(photo, cancel),
+          () -> UserConfig.selectedAccount == account && PolygonCenterMediaPreview.allowed(photo, epoch)));
+    }
+    if (selected < 0) return;
+    if (mediaDialog != null) { mediaDialog.dismiss(); mediaDialog = null; }
+    TelePremiumCloudGalleryActivity.open(host, entries, selected);
+  }
+
   private void playAt(CenterData.Message m, long ms) {
-    TPAiClient.async(
-        () -> CenterMedia.file(m, new java.util.concurrent.atomic.AtomicBoolean()),
-        (file, e) -> {
-          if (e != null) {
-            error(e);
-            return;
-          }
-          Intent i =
-              new Intent(getParentActivity(), TelePremiumPlayerActivity.class)
-                  .putExtra(TelePremiumPlayerActivity.EXTRA_PATH, file.getAbsolutePath())
-                  .putExtra(TelePremiumPlayerActivity.EXTRA_NAME, m.sourceTitle)
-                  .putExtra(TelePremiumPlayerActivity.EXTRA_MIME, m.mime)
-                  .putExtra(TelePremiumPlayerActivity.EXTRA_START_POSITION, ms);
-          getParentActivity().startActivity(i);
-        });
+    final android.app.Activity host = getParentActivity();
+    final int account = UserConfig.selectedAccount;
+    if (host == null || !unlocked || !foreground || !PolygonCenterMediaPreview.playable(m)) return;
+    if (!PolygonCenterMediaPreview.allowed(m, CenterIndex.generation())) {
+      toast(tr("Video or audio unavailable", "Видео или аудио недоступно"));
+      return;
+    }
+    if (mediaDialog != null) mediaDialog.dismiss();
+    mediaDialog = PolygonCenterMediaPreview.play(host, m, ms,
+        () -> foreground && unlocked && UserConfig.selectedAccount == account);
   }
 
   private void pickCloud() {
@@ -6450,7 +6500,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
     toggle("local", o.optBoolean("localOnly", false), b -> CenterIndex.setting("localOnly", b));
     toggle(
         "secure",
-        o.optBoolean("secure", true),
+        o.optBoolean("secure", false),
         b -> {
           CenterIndex.setting("secure", b);
           applySecure();

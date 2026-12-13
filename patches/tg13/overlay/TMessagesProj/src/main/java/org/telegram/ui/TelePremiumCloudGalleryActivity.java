@@ -43,6 +43,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 /**
  * Internal, authenticated cloud photo viewer. Photos live in a horizontal pager: the neighbours of the
@@ -50,16 +52,31 @@ import java.util.concurrent.Executors;
  * animation (like any gallery), pinch / double-tap zoom works per photo.
  */
 public final class TelePremiumCloudGalleryActivity extends Activity {
+    @FunctionalInterface interface ReadOnlyImage { Bitmap load(AtomicBoolean cancel) throws Exception; }
+
     public static final class Entry {
         final int account;
         final long user, epoch;
         final CloudNode node;
+        final String name;
+        final ReadOnlyImage readOnly;
+        final BooleanSupplier available;
 
         public Entry(int account, CloudNode node) throws Exception {
             this.account = account;
             this.user = UserConfig.getInstance(account).getClientUserId();
             this.epoch = TelePremiumCloudResetState.epoch();
             this.node = CloudNode.fromJson(node.toJson());
+            this.name = node.name;
+            readOnly = null;
+            available = null;
+        }
+
+        Entry(String name, ReadOnlyImage image, BooleanSupplier available) {
+            account = -1; user = 0; epoch = 0; node = null;
+            this.name = name;
+            readOnly = image;
+            this.available = available;
         }
     }
 
@@ -132,6 +149,7 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
         int gen;
         boolean loaded, loading;
         CloudDownloadManager download;
+        AtomicBoolean previewCancel;
 
         Page(int index) {
             this.index = index;
@@ -155,7 +173,7 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
 
         void load() {
             if (loaded || loading || closed) return;
-            if (!valid(entry) || !TelePremiumCloudAccessGate.canExposeNode(TelePremiumCloudGalleryActivity.this, entry.node)) {
+            if (!valid(entry)) {
                 if (index == position) finish();
                 return;
             }
@@ -167,9 +185,25 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
                 if (!closed && token == gen && loading) {
                     gen++;
                     if (download != null) download.cancel();
+                    if (previewCancel != null) previewCancel.set(true);
                     fail(t("Photo is taking too long to load. Tap to retry.", "Фото не загрузилось. Нажмите для повтора."));
                 }
             }, 45000);
+            if (entry.readOnly != null) {
+                final AtomicBoolean cancel = new AtomicBoolean();
+                previewCancel = cancel;
+                DECODE.execute(() -> {
+                    Bitmap result = null;
+                    try {
+                        if (!cancel.get()) result = entry.readOnly.load(cancel);
+                    } catch (Exception failure) {
+                        org.telegram.messenger.FileLog.e(failure);
+                    }
+                    final Bitmap decoded = result;
+                    main.post(() -> present(token, decoded));
+                });
+                return;
+            }
             download = new CloudDownloadManager(entry.account, true);
             download.download(entry.node, (state, file, message) -> {
                 if (closed || token != gen) return;
@@ -190,29 +224,31 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
                         org.telegram.messenger.FileLog.e(failure);
                     }
                     final Bitmap decoded = result;
-                    main.post(() -> {
-                        if (closed || token != gen || pages.get(index) != this) {
-                            if (decoded != null) decoded.recycle();
-                            return;
-                        }
-                        if (decoded == null) {
-                            fail(t("Image could not be decoded. Tap to retry.", "Не удалось открыть изображение. Нажмите для повтора."));
-                            return;
-                        }
-                        Bitmap prior = bitmap;
-                        bitmap = decoded;
-                        image.setImageBitmap(decoded);
-                        image.setImageAlpha(255);
-                        image.setAlpha(1f);
-                        fit();
-                        loaded = true;
-                        loading = false;
-                        progress.setVisibility(View.GONE);
-                        if (prior != null && prior != decoded) prior.recycle();
-                        if (index == position) loadNeighbours();
-                    });
+                    main.post(() -> present(token, decoded));
                 });
             });
+        }
+
+        void present(int token, Bitmap decoded) {
+            if (closed || token != gen || pages.get(index) != this || !valid(entry)) {
+                if (decoded != null) decoded.recycle();
+                return;
+            }
+            if (decoded == null) {
+                fail(t("Image could not be decoded. Tap to retry.", "Не удалось открыть изображение. Нажмите для повтора."));
+                return;
+            }
+            Bitmap prior = bitmap;
+            bitmap = decoded;
+            image.setImageBitmap(decoded);
+            image.setImageAlpha(255);
+            image.setAlpha(1f);
+            fit();
+            loaded = true;
+            loading = false;
+            progress.setVisibility(View.GONE);
+            if (prior != null && prior != decoded) prior.recycle();
+            if (index == position) loadNeighbours();
         }
 
         void fail(String message) {
@@ -261,6 +297,7 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
             gen++;
             loading = false;
             if (download != null) download.cancel();
+            if (previewCancel != null) previewCancel.set(true);
             image.setImageDrawable(null);
             if (bitmap != null) {
                 bitmap.recycle();
@@ -282,7 +319,11 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
         position = Math.max(0, Math.min(entries.size() - 1, getIntent().getIntExtra("position", 0)));
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        if (TelePremiumCloudSecurityStore.isProtectionEnabled(this) || folderProtected()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        boolean analyzer = entries.get(position).readOnly != null;
+        if (analyzer
+                ? org.telegram.messenger.telepremium.aicenter.CenterIndex.settings().optBoolean("secure", false)
+                : TelePremiumCloudSecurityStore.isProtectionEnabled(this) || folderProtected())
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
 
         root = new FrameLayout(this);
@@ -406,15 +447,17 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
     }
 
     private boolean valid(Entry e) {
-        return !closed && e.account >= 0 && UserConfig.getInstance(e.account).isClientActivated()
+        if (closed) return false;
+        if (e.readOnly != null) return e.available.getAsBoolean();
+        return e.account >= 0 && UserConfig.getInstance(e.account).isClientActivated()
                 && UserConfig.getInstance(e.account).getClientUserId() == e.user
                 && TelePremiumCloudResetState.allowed(e.epoch) && e.node.state != CloudNode.STATE_DELETED
-                && TelePremiumCloudManager.getInstance(e.account).isVisible(e.node);
+                && TelePremiumCloudManager.getInstance(e.account).isVisible(e.node)
+                && TelePremiumCloudAccessGate.canExposeNode(this, e.node);
     }
 
     private boolean active() {
-        return entries != null && position >= 0 && position < entries.size() && valid(entries.get(position))
-                && TelePremiumCloudAccessGate.canExposeNode(this, entries.get(position).node);
+        return entries != null && position >= 0 && position < entries.size() && valid(entries.get(position));
     }
 
     // ------------------------------------------------------------------ pager
@@ -459,14 +502,14 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
             finish();
             return;
         }
-        TelePremiumCloudSecuritySession.touch(this);
+        if (entries.get(position).readOnly == null) TelePremiumCloudSecuritySession.touch(this);
         ensureWindow();
         for (int i = 0; i < pages.size(); i++) {
             Page p = pages.valueAt(i);
             if (p.index != position) p.fit();
         }
         Entry entry = entries.get(position);
-        title.setText((position + 1) + " / " + entries.size() + "  ·  " + entry.node.name);
+        title.setText((position + 1) + " / " + entries.size() + "  ·  " + entry.name);
         Page current = pages.get(position);
         if (current != null) {
             current.load();
@@ -485,7 +528,7 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
         int action = event.getActionMasked();
         switch (action) {
             case MotionEvent.ACTION_DOWN: {
-                TelePremiumCloudSecuritySession.touch(this);
+                if (entries.get(position).readOnly == null) TelePremiumCloudSecuritySession.touch(this);
                 if (settle != null) {
                     // caught mid-animation: keep the current offset and continue from there
                     settle.removeAllListeners();
@@ -603,6 +646,13 @@ public final class TelePremiumCloudGalleryActivity extends Activity {
             for (int i = 0; i < pages.size(); i++) pages.valueAt(i).fit();
             layoutPages();
         });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // An Analyzer gallery must not stay unlocked across backgrounding.
+        if (entries != null && !entries.isEmpty() && entries.get(position).readOnly != null) finish();
     }
 
     @Override

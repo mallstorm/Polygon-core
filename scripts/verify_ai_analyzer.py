@@ -31,4 +31,20 @@ assert 'CenterIndex.setting("consent"' not in chat
 assert 'CenterAi.runWithOneTimeConsent(rows, Collections.singletonList(source)' in chat
 assert 'source.covers(scope.from, scope.to)' in chat and 'c.verified()' in chat
 assert 'CenterTaskService.enqueue(Collections.singletonList(video)' in chat
+preview=(b/"org/telegram/ui/PolygonCenterMediaPreview.java").read_text()
+gallery=(b/"org/telegram/ui/TelePremiumCloudGalleryActivity.java").read_text()
+assert 'PolygonCenterMediaPreview.bindPoster(poster, preview, m,' in ui
+assert 'play.setOnClickListener(v -> playAt(m, 0))' in ui
+assert 'openMediaPhoto(m, list)' in ui and 'TelePremiumCloudGalleryActivity.open(host, entries, selected)' in ui
+assert 'FileStreamLoadOperation.prepareUri(message.account, d, original)' in preview
+assert 'new VideoPlayer(false, false)' in preview and 'new TelePremiumPlayerKit(host)' in preview
+assert 'TelePremiumPlaybackController' not in preview and 'TelePremiumMediaLibraryStore' not in preview
+assert 'deleteCopy(temporary)' in preview and 'CenterMedia.checkIndexed(m)' in preview
+assert '!valid(entry)' in gallery and 'previewCancel.set(true)' in gallery
+assert 'optBoolean("secure", true)' not in ui and 'optBoolean("secure", false)' in preview
+assert 'options.setOnClickListener(v -> showAgentContext())' in ui
+assert 'body.addView(context, margins' not in chat
+submit=chat[chat.index("private void submitAgent"):chat.index("private boolean agentActive")]
+assert submit.index("appendAgentTurn(turn)") < submit.index("if (source == null)")
+assert submit.count("appendAgentTurn(turn)") == 1
 print('Polygon AI Analyzer routes, scoped chat, evidence and consent wiring passed')
