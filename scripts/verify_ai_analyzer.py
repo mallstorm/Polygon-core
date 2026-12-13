@@ -20,7 +20,13 @@ navigation=(b/"org/telegram/ui/PolygonAnalyzerNavigation.java").read_text()
 assert 'BRAND = "Polygon AI Analyzer"' in routes
 assert 'CenterRoutes.primary()' in navigation and 'setSelected(on)' in navigation
 assert 'CenterRoutes.tools()' in ui and 'TelePremiumShell.isPolygon() ? PolygonDesign.PROVIDER' in ui
-assert 'navigationHost.setVisibility(unlocked ? View.VISIBLE : View.GONE)' in ui
+assert 'navigationHost.setVisibility(unlocked && indexReady ? View.VISIBLE : View.GONE)' in ui
+assert 'uiHandler.postDelayed(indexLoadTimeout, 25_000)' in ui
+assert 'showIndexLoadError' in ui and 'cancelIndexLoad();' in ui
+assert 'request == indexLoadRequest && unlocked && foreground' in ui
+idx=(core/"CenterIndex.java").read_text()
+assert 'if (!current.getAsBoolean()) return;' in idx and 'done.run("indexChanged");' in idx
+assert idx.index('if (!current.getAsBoolean()) return;') < idx.index('messages.clear();')
 assert 'summaryReport = null;' in ui and 'analystReport = null;' in ui
 chat=ui[ui.index("private static final class AgentTurn"):ui.index("private void startReport(")]
 assert 'CenterAgentIntent.parse(question' in chat
