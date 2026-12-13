@@ -19,6 +19,9 @@ import org.telegram.ui.ActionBar.*;
 /** Polygon AI Analyzer: account-qualified analysis and host for the Analyzer destinations. */
 public final class TelePremiumAnalyzerActivity extends BaseFragment {
   private final CenterIndex index = new CenterIndex();
+  private int indexLoadRequest;
+  private boolean indexReady;
+  private Runnable indexLoadTimeout;
   private final CenterData.SourceFilter filter = new CenterData.SourceFilter();
   private CenterData.Message pendingImport;
   private boolean pendingTranscription;
@@ -245,7 +248,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void updateNavigation() {
-    if (navigationHost != null) navigationHost.setVisibility(unlocked ? View.VISIBLE : View.GONE);
+    if (navigationHost != null)
+      navigationHost.setVisibility(unlocked && indexReady ? View.VISIBLE : View.GONE);
     if (actionBar != null && TelePremiumShell.isPolygon()) {
       actionBar.setTitle(CenterRoutes.BRAND);
       actionBar.setSubtitle(unlocked ? navTitle(screen) : t("locked"));
@@ -616,6 +620,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   @Override
   public void onPause() {
     super.onPause();
+    cancelIndexLoad();
     savedScroll = scroll == null ? 0 : scroll.getScrollY();
     foreground = false;
     uiHandler.removeCallbacks(agentVideoPoll);
@@ -645,6 +650,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   @Override
   public void onFragmentDestroy() {
     LIVE.remove(this);
+    cancelIndexLoad();
     uiHandler.removeCallbacksAndMessages(null);
     if (sync != null) sync.cancel();
     aiCancelled.set(true);
@@ -674,6 +680,8 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void invalidateAnalysisViews() {
+    cancelIndexLoad();
+    indexReady = false;
     clearAgent();
     agentSourceKey = "";
     agentSourceOwner = 0;
@@ -803,12 +811,58 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
                   }));
   }
 
+  private void cancelIndexLoad() {
+    indexLoadRequest++;
+    if (indexLoadTimeout != null) uiHandler.removeCallbacks(indexLoadTimeout);
+    indexLoadTimeout = null;
+    if (status != null) status.setOnClickListener(null);
+  }
+
+  private void showIndexLoadError(String message) {
+    if (indexReady) {
+      status.setText(message + " · " + tr("Retry", "Повторить"));
+      status.setOnClickListener(v -> reload());
+    } else {
+      status.setText("");
+      clearBody();
+      info(message);
+      TextView retry = ui.button(tr("Retry", "Повторить"), true, 0, v -> reload());
+      body.addView(retry, margins(-1, -2, 12, 8, 12, 8));
+      updateNavigation();
+    }
+    if (loadingBar != null) loadingBar.setVisibility(View.GONE);
+  }
+
   private void reload() {
-    status.setText(t("loading"));
-    index.load(
-        e -> {
-          if (!unlocked || !foreground) return;
-          status.setText(e == null ? "" : t("error") + ": " + e);
+    cancelIndexLoad();
+    final int request = indexLoadRequest;
+    final long privacyEpoch = CenterIndex.generation();
+    if (privacyEpoch != observedPrivacyEpoch) indexReady = false;
+    if (!indexReady) {
+      clearBody();
+      updateNavigation();
+    }
+    status.setText(tr("Opening the local index…", "Открываем локальный индекс…"));
+    indexLoadTimeout = () -> {
+      if (request != indexLoadRequest || !unlocked || !foreground) return;
+      cancelIndexLoad();
+      showIndexLoadError(tr("The local index took too long to open. Your data was not reset.",
+          "Локальный индекс открывается слишком долго. Данные не сброшены."));
+    };
+    uiHandler.postDelayed(indexLoadTimeout, 25_000);
+    try {
+      index.load(
+          () -> request == indexLoadRequest && unlocked && foreground,
+          e -> {
+            cancelIndexLoad();
+            if (e != null) {
+              showIndexLoadError("indexChanged".equals(e)
+                  ? tr("Index access changed. Retry loading.", "Доступ к индексу изменился. Повтори загрузку.")
+                  : tr("Could not open the local index.", "Не удалось открыть локальный индекс.") + " (" + e + ")");
+              return;
+            }
+            indexReady = true;
+            status.setText("");
           if (pendingImport != null) {
             CenterData.Message message = pendingImport;
             pendingImport = null;
@@ -820,8 +874,13 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
             agentVideoPolls = 0;
             uiHandler.postDelayed(agentVideoPoll, 3500);
           }
-          scroll.post(() -> scroll.scrollTo(0, savedScroll));
-        });
+            scroll.post(() -> scroll.scrollTo(0, savedScroll));
+          });
+    } catch (RuntimeException error) {
+      FileLog.e(error);
+      cancelIndexLoad();
+      showIndexLoadError(tr("Could not start loading the local index.", "Не удалось начать загрузку локального индекса."));
+    }
   }
 
   private String scopeSummary() {
@@ -864,7 +923,7 @@ public final class TelePremiumAnalyzerActivity extends BaseFragment {
   }
 
   private void show(int requestedTab) {
-    if (!unlocked) return;
+    if (!unlocked || !indexReady) return;
     // Replacing the render revision invalidates every callback from the previous view.
     // Close its token as well, so switching context cannot leave a permanently busy composer.
     if (activeAgentTurn != null) cancelAgentIfActive();

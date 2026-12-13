@@ -123,17 +123,30 @@ public final class CenterIndex {
   }
 
   public void load(Done done) {
-    observe();
+    load(() -> true, done);
+  }
+
+  /** The caller may invalidate a timed-out or superseded UI load before publication. */
+  public void load(java.util.function.BooleanSupplier current, Done done) {
+    try {
+      observe();
+    } catch (RuntimeException error) {
+      FileLog.e(error);
+      AndroidUtilities.runOnUIThread(() -> {
+        if (current.getAsBoolean()) done.run(error.getClass().getSimpleName());
+      });
+      return;
+    }
     final long generation = GENERATION.get();
     CenterStore.IO.execute(
         () -> {
-          cleanupTemporary();
-          CenterStore.get().prune();
-          CenterMaintenance.schedule();
           String error = null;
           List<CenterData.Message> ms = new ArrayList<>();
           List<CenterData.Source> ss = new ArrayList<>();
           try {
+            cleanupTemporary();
+            CenterStore.get().prune();
+            CenterMaintenance.schedule();
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
               if (!UserConfig.getInstance(a).isClientActivated()) {
                 CenterStore.get().purge(a);
@@ -158,12 +171,21 @@ public final class CenterIndex {
               for (String id : expired) CenterStore.get().remove(a, owner, "message", id);
             }
           } catch (Exception e) {
+            FileLog.e(e);
             error = e.getClass().getSimpleName();
           }
           final String result = error;
           AndroidUtilities.runOnUIThread(
               () -> {
-                if (generation != GENERATION.get()) return;
+                if (!current.getAsBoolean()) return;
+                if (generation != GENERATION.get()) {
+                  done.run("indexChanged");
+                  return;
+                }
+                if (result != null) {
+                  done.run(result);
+                  return;
+                }
                 messages.clear();
                 messages.addAll(ms);
                 sources.clear();

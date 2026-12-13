@@ -547,7 +547,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/aicenter/CenterIndex.java",
       "base_sha256": null,
-      "sha256": "26a64b452fdaff42b850945668f4511f4d709e79d4fa01bd0def8e00bec1910b"
+      "sha256": "7a643647cb29811ccc7b157897876d80c8c32dd98676390e88927370cf4c9e52"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/messenger/telepremium/aicenter/CenterInputFiles.java",
@@ -1412,7 +1412,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumAnalyzerActivity.java",
       "base_sha256": null,
-      "sha256": "35d10946b0eec1935fbf4cd2b758c65cfecfa5a35795287caa2866772ac2a21d"
+      "sha256": "efa319b6232c348567b2d7db5464cb0b67c730e936e4c56003c44299a47540ec"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/TelePremiumAppearanceActivity.java",
@@ -2307,7 +2307,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "42af96a1595650094b2199d0522bd6ee543ebe6cfd2b27eb2b7113e51bc757de"
+      "sha256": "8c549edabce4902470923e680aefec23217ef822d10bd50a0c55a9c182b61096"
     },
     {
       "path": "settings.gradle",
