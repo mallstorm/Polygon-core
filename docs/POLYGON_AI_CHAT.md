@@ -22,6 +22,16 @@ via the Android file picker. Text and Markdown export contents only, not
 credentials, URIs or local file paths. Typical attachment limits: 512 KB for text,
 8 MB per selected image or PDF, five PDF pages in the shared gateway.
 
+## Interface
+
+Version 727309 uses a compact model selector and searchable model sheet, separate
+chat history, a full-width assistant transcript and a rounded composer. The
+attachment sheet provides camera, photos and files; a photo is included only
+after the normal attachment confirmation. Markdown headings, bullets and
+emphasis are rendered natively; code fences are shown as text with an expandable
+preview and never executed. Connections, model routing and the chat storage
+format are unchanged.
+
 ## Device smoke checks
 
 1. Open Chats → AI icon → AI Chat, select an existing connection and model, send

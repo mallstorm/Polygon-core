@@ -194,7 +194,7 @@ jobs:
           elif [ "$GITHUB_REF_NAME" = "feature/polygon-native-core" ]; then
             echo "APK_NAME=Polygon_Core_727289_arm64-v8a.apk" >> "$GITHUB_ENV"
           elif [ "$GITHUB_REF_NAME" = "feature/polygon-ai-chat" ]; then
-            echo "APK_NAME=Polygon_Core_727299_arm64-v8a.apk" >> "$GITHUB_ENV"
+            echo "APK_NAME=Polygon_Core_727309_arm64-v8a.apk" >> "$GITHUB_ENV"
           elif [ "$GITHUB_REF_NAME" = "feature/polygon-workspace" ]; then
             echo "APK_NAME=Polygon_Core_727229_arm64-v8a.apk" >> "$GITHUB_ENV"
           fi
@@ -258,7 +258,7 @@ jobs:
             grep -q "^package: name='com.telepremium.messenger' versionCode='727289'" diagnostics/apk-badging-full.txt
             grep -q "^application-label:'Polygon Core'$" diagnostics/apk-badging-full.txt
           elif [ "$GITHUB_REF_NAME" = "feature/polygon-ai-chat" ]; then
-            grep -q "^package: name='com.telepremium.messenger' versionCode='727299'" diagnostics/apk-badging-full.txt
+            grep -q "^package: name='com.telepremium.messenger' versionCode='727309'" diagnostics/apk-badging-full.txt
             grep -q "^application-label:'Polygon Core'$" diagnostics/apk-badging-full.txt
           elif [ "$GITHUB_REF_NAME" = "feature/polygon-workspace" ]; then
             grep -q "^package: name='com.telepremium.messenger' versionCode='727229'" diagnostics/apk-badging-full.txt
@@ -310,7 +310,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: ${{ github.ref_name == 'feature/polygon-ai-chat' && 'Polygon-Core-727299-arm64-v8a-APK' || github.ref_name == 'feature/polygon-native-core' && 'Polygon-Core-727289-arm64-v8a-APK' || github.ref_name == 'feature/polygon-workspace' && 'Polygon-Core-727229-arm64-v8a-APK' || github.ref_name == 'feature/polygon-cloud-modern' && 'Polygon-Core-727189-arm64-v8a-APK' || 'TelePremium-arm64-v8a-APK' }}
+          name: ${{ github.ref_name == 'feature/polygon-ai-chat' && 'Polygon-Core-727309-arm64-v8a-APK' || github.ref_name == 'feature/polygon-native-core' && 'Polygon-Core-727289-arm64-v8a-APK' || github.ref_name == 'feature/polygon-workspace' && 'Polygon-Core-727229-arm64-v8a-APK' || github.ref_name == 'feature/polygon-cloud-modern' && 'Polygon-Core-727189-arm64-v8a-APK' || 'TelePremium-arm64-v8a-APK' }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 30

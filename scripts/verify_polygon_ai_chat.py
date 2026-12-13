@@ -15,4 +15,8 @@ assert 'Intent.ACTION_OPEN_DOCUMENT' in screen and 'Intent.ACTION_CREATE_DOCUMEN
 assert "pending.cancel(" in screen and "revision != token" in screen
 assert "api.streamWithLegacyAuth" in bridge and "ModelCapabilities.canExecuteImageGeneration" in bridge
 assert "api.generateSubscriptionProxyGeminiImage" in bridge and "api.generateImage" in bridge
+assert 'showModelPicker' in screen and 'setOnScrollChangeListener' in screen
+assert 'MediaStore.ACTION_IMAGE_CAPTURE' in screen and 'FLAG_GRANT_WRITE_URI_PERMISSION' in screen
+assert 'addFormattedReply' in screen and 'TypefaceSpan("monospace")' in screen
+assert 'new android.webkit.WebView(' not in screen and 'evaluateJavascript(' not in screen
 print("Standalone chat routing, local storage, explicit upload/export and cancellation checks passed")
