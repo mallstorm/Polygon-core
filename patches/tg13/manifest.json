@@ -1337,7 +1337,7 @@
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/PolygonAiChatActivity.java",
       "base_sha256": null,
-      "sha256": "7903f8fe1db40f8c28894baf2aa07e9d44c5ab52258743f70fcb3df6b83f24d3"
+      "sha256": "6d7c4207af99da97055f9043785d2cc8553842f59e2ed7673c1d35a31041061f"
     },
     {
       "path": "TMessagesProj/src/main/java/org/telegram/ui/PolygonAnalyzerNavigation.java",
@@ -2357,7 +2357,7 @@
     {
       "path": "gradle.properties",
       "base_sha256": "a2459546d62c2cb2e97fbb07238d3998a583b6c39440cfe446f3abd327275647",
-      "sha256": "3c756d3361b2473d583837f41d0e9d3e1103febe7d780e2170195798fca3a11f"
+      "sha256": "f05aec1f177f8e300c45a63bb629913fae6d18458888627b09e7478e55956687"
     },
     {
       "path": "settings.gradle",
