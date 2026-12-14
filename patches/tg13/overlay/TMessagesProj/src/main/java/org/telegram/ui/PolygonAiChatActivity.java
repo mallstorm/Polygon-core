@@ -117,7 +117,9 @@ public final class PolygonAiChatActivity extends BaseFragment {
 
         LinearLayout root = column();
         root.setBackgroundColor(PolygonDesign.BASE);
-        root.setPadding(dp(12), dp(2), dp(12), dp(8));
+        root.setPadding(dp(12), dp(8), dp(12), dp(8));
+        root.setFocusableInTouchMode(true);
+        root.requestFocus();
 
         modelBar = chip("", this::routeSheet);
         modelBar.setSingleLine(true);
@@ -125,7 +127,7 @@ public final class PolygonAiChatActivity extends BaseFragment {
         modelBar.setContentDescription(tr("Выбрать модель и подключение", "Select model and connection"));
         LinearLayout.LayoutParams selector = new LinearLayout.LayoutParams(-2, dp(40));
         selector.gravity = Gravity.CENTER_HORIZONTAL;
-        selector.bottomMargin = dp(2);
+        selector.bottomMargin = dp(8);
         root.addView(modelBar, selector);
 
         status = text("", 13, PolygonDesign.SECONDARY);
@@ -152,7 +154,7 @@ public final class PolygonAiChatActivity extends BaseFragment {
         root.addView(transcript, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout composer = column();
-        composer.setPadding(dp(5), dp(3), dp(5), dp(4));
+        composer.setPadding(dp(4), dp(4), dp(4), dp(4));
         composer.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 25, PolygonDesign.LINE));
         attachment = chip("", this::dropAttachment);
         attachment.setVisibility(View.GONE);
@@ -166,7 +168,8 @@ public final class PolygonAiChatActivity extends BaseFragment {
         composer.addView(mode, mp);
 
         LinearLayout line = new LinearLayout(host);
-        line.setGravity(Gravity.BOTTOM | Gravity.CENTER_VERTICAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setMinimumHeight(dp(48));
         TextView plus = icon("+", tr("Вложения и действия", "Attachments and actions"), false, this::composerMenu);
         line.addView(plus, new LinearLayout.LayoutParams(dp(44), dp(44)));
         input = new EditText(host);
@@ -174,10 +177,11 @@ public final class PolygonAiChatActivity extends BaseFragment {
         input.setHintTextColor(PolygonDesign.SECONDARY);
         input.setBackgroundColor(Color.TRANSPARENT);
         input.setTextSize(16);
-        input.setMinHeight(dp(45));
-        input.setPadding(dp(10), dp(9), dp(8), dp(9));
-        input.setGravity(Gravity.CENTER_VERTICAL);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setIncludeFontPadding(false);
+        input.setMinHeight(dp(48));
+        input.setPadding(dp(10), dp(10), dp(10), dp(10));
+        input.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         input.setMaxLines(6);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MAX_TEXT)});
         line.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
@@ -189,7 +193,9 @@ public final class PolygonAiChatActivity extends BaseFragment {
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
         composer.addView(line, new LinearLayout.LayoutParams(-1, -2));
-        root.addView(composer, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams composerLayout = new LinearLayout.LayoutParams(-1, -2);
+        composerLayout.setMargins(dp(4), 0, dp(4), 0);
+        root.addView(composer, composerLayout);
 
         if (!initialDraft.isEmpty()) {
             startEmpty();
@@ -456,23 +462,27 @@ public final class PolygonAiChatActivity extends BaseFragment {
             }), new LinearLayout.LayoutParams(-1, dp(42)));
         for (int i = Math.max(0, turns.size() - visibleTurns); i < turns.size(); i++)
             addTurn(turns.get(i), i >= turns.size() - 6);
-        if (toBottom) scrollBottom();
+        if (toBottom && !turns.isEmpty()) scrollBottom();
+        if (turns.isEmpty()) scroll.scrollTo(0, 0);
     }
 
     private void addWelcome() {
         ImageView mark = new ImageView(host);
         mark.setImageResource(R.drawable.polygon_start_mark);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams logo = new LinearLayout.LayoutParams(dp(100), dp(100));
+        LinearLayout.LayoutParams logo = new LinearLayout.LayoutParams(dp(76), dp(76));
         logo.gravity = Gravity.CENTER_HORIZONTAL;
+        logo.bottomMargin = dp(4);
         stack.addView(mark, logo);
         TextView h = text(tr("Чем помочь?", "How can I help?"), 28, PolygonDesign.PRIMARY);
         h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         h.setGravity(Gravity.CENTER);
+        h.setIncludeFontPadding(false);
         stack.addView(h, new LinearLayout.LayoutParams(-1, -2));
         TextView subtitle = text(tr("Текст, файлы и изображения в одном чате", "Text, files and images in one chat"), 14, PolygonDesign.SECONDARY);
         subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, dp(7), 0, dp(17));
+        subtitle.setIncludeFontPadding(false);
+        subtitle.setPadding(dp(12), dp(8), dp(12), dp(16));
         stack.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
         addSuggestion(tr("Написать черновик", "Draft something"), () -> template(tr("Помоги написать ", "Help me write ")));
         addSuggestion(tr("Разобрать файл", "Analyze a file"), () -> pickFile(false));
@@ -486,7 +496,7 @@ public final class PolygonAiChatActivity extends BaseFragment {
         tile.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         tile.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 18, PolygonDesign.LINE));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(46));
-        p.setMargins(dp(20), dp(3), dp(20), dp(3));
+        p.bottomMargin = dp(8);
         stack.addView(tile, p);
     }
 
@@ -744,14 +754,21 @@ public final class PolygonAiChatActivity extends BaseFragment {
 
     private void composerMenu() {
         if (request != null || importing) return;
+        AndroidUtilities.hideKeyboard(input);
         LinearLayout pane = column();
-        pane.addView(sheetHeading(tr("Добавить в чат", "Add to chat")));
+        pane.setFocusableInTouchMode(true);
+        pane.requestFocus();
+        TextView heading = sheetHeading(tr("Добавить в чат", "Add to chat"));
+        heading.setPadding(dp(4), dp(12), dp(4), dp(12));
+        pane.addView(heading);
         final org.telegram.ui.ActionBar.BottomSheet[] ref = new org.telegram.ui.ActionBar.BottomSheet[1];
         LinearLayout shortcuts = new LinearLayout(host);
-        addAttachmentTile(shortcuts, "◎", tr("Камера", "Camera"), () -> { ref[0].dismiss(); capturePhoto(); });
-        addAttachmentTile(shortcuts, "▧", tr("Фото", "Photos"), () -> { ref[0].dismiss(); pickFile(true); });
-        addAttachmentTile(shortcuts, "▤", tr("Файлы", "Files"), () -> { ref[0].dismiss(); pickFile(false); });
-        pane.addView(shortcuts, new LinearLayout.LayoutParams(-1, dp(64)));
+        addAttachmentTile(shortcuts, R.drawable.outline_attach_camera_24, tr("Камера", "Camera"), () -> { ref[0].dismiss(); capturePhoto(); });
+        addAttachmentTile(shortcuts, R.drawable.msg_gallery, tr("Фото", "Photos"), () -> { ref[0].dismiss(); pickFile(true); });
+        addAttachmentTile(shortcuts, R.drawable.tp_cloud_document, tr("Файлы", "Files"), () -> { ref[0].dismiss(); pickFile(false); });
+        LinearLayout.LayoutParams shortcutLayout = new LinearLayout.LayoutParams(-1, dp(72));
+        shortcutLayout.bottomMargin = dp(8);
+        pane.addView(shortcuts, shortcutLayout);
         pane.addView(sheetRow("✧", imageMode ? tr("Вернуться к тексту", "Back to text") : tr("Создать изображение", "Create image"), "",
                 () -> { ref[0].dismiss(); toggleImageMode(); }));
         pane.addView(sheetRow("≡", tr("Черновик статьи", "Draft an article"), "",
@@ -759,11 +776,28 @@ public final class PolygonAiChatActivity extends BaseFragment {
         ref[0] = createSheet(pane); showDialog(ref[0]);
     }
 
-    private void addAttachmentTile(LinearLayout row, String glyph, String label, Runnable action) {
-        TextView tile = chip(glyph + "\n" + label, action);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-        p.setMargins(dp(3), dp(2), dp(3), dp(2));
-        row.addView(tile, p);
+    private void addAttachmentTile(LinearLayout row, int drawable, String label, Runnable action) {
+        LinearLayout tile = column();
+        tile.setGravity(Gravity.CENTER);
+        tile.setContentDescription(label);
+        tile.setBackground(PolygonDesign.panel(PolygonDesign.SURFACE, 16, PolygonDesign.LINE));
+        ImageView image = new ImageView(host);
+        image.setImageResource(drawable);
+        image.setColorFilter(PolygonDesign.PRIMARY);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(image, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        TextView caption = text(label, 13, PolygonDesign.PRIMARY);
+        caption.setIncludeFontPadding(false);
+        caption.setGravity(Gravity.CENTER);
+        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams captionLayout = new LinearLayout.LayoutParams(-1, -2);
+        captionLayout.topMargin = dp(6);
+        tile.addView(caption, captionLayout);
+        tile.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams tileLayout = new LinearLayout.LayoutParams(0, -1, 1);
+        if (row.getChildCount() > 0) tileLayout.setMarginStart(dp(8));
+        row.addView(tile, tileLayout);
     }
 
     private void toggleImageMode() {
